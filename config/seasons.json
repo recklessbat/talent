@@ -165,7 +165,7 @@
           "id": "self-evaluation",
           "name": "Self-evaluation",
           "opens": "11-01",
-          "due": "12-12",
+          "due": "12-16",
           "lens": "Evaluate",
           "roles": [
             "employee",
@@ -270,7 +270,7 @@
         "DE": {
           "phases": {
             "self-evaluation": {
-              "due": "12-05"
+              "due": "12-11"
             },
             "review-writing": {
               "due": "01-31"

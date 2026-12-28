@@ -26,6 +26,16 @@ Use these in code and on screen: lens, season, phase, gate, thread, evidence, co
 - `apps/web`: React.
 - `config/`: access rules, seasons, settings and lists. Change behavior here first.
 
+## How a lens is put together
+
+One file each: `apps/api/src/<lens>.ts`, its types in `contract.ts`, its screens in `apps/web/src/screens/`, its tables and rules in a migration, and its tests in `apps/api/test/`. Add the name to `BUILT` in `app.ts` when it works.
+
+- Anything that needs more than one row to be right at once goes through a door: a database function such as `app.sign_ratings()` that checks who is asking again, then returns null or the reason it could not.
+- A handler throws `Says('…')` for a reason a person can act on. Everything hidden or missing is `Missing`, and looks the same.
+- Drafts come from a `DraftWriter` in `drafts.ts`: Claude in `claude.ts` when there is a key, labeled samples when there is not. It gets facts, returns text and the facts it used, and a draft that used none is not shown. Never call a model inside a database transaction. Raise `PROMPT` when you change what Claude is told.
+- Tests never reach a real model. `apps/api/test/claude.ts` stands in for it.
+- Employees read reviews. A draft never names who gave feedback and never repeats a private note.
+
 ## Two locks on every record
 
 `decide()` in `packages/core/src/policy.ts` answers first, from `config/policy.json`. Row rules in `packages/db/migrations/002_access.sql` hold even if a query forgets to ask. The database is the outer limit; configuration can only narrow it. When you add a record type, add both, then add it to "the service and the database agree" in `packages/db/test/access.test.ts`.
@@ -38,7 +48,7 @@ Questions the spec leaves open, with the answer the code uses today, are in `doc
 
 ## Done means
 
-- `npm run check` and `npm run test:e2e` pass.
+- `npm run check` and `npm run test:e2e` pass. `apps/api/test/year.test.ts` runs a whole year, so a change to a season shows up there.
 - It works by keyboard and with a screen reader.
 - You looked at it in a browser, at laptop and phone widths.
 - Copy is plain: short sentences, no jargon, no reasons asked for.

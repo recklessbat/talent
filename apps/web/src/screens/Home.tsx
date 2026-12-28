@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
 import type { Home, Shell } from '@talent/api/contract';
-import { longDate, shortDate, soon, useGet, useTitle } from '../api.ts';
+import { longDate, send, shortDate, soon, useAct, useGet, useTitle } from '../api.ts';
 import { Foot, Loading, Trouble } from '../parts.tsx';
 
 export function HomeScreen({ shell }: { shell: Shell }) {
   const { data, problem, reload } = useGet<Home>('/api/home');
   useTitle('Home');
+  const { act } = useAct();
   return (
     <div className="stack" style={{ gap: 48, paddingTop: 44 }}>
       <div><h1>{data?.headline ?? 'One moment'}</h1><p className="muted" style={{ marginTop: 8 }}>{longDate(shell.today)}</p></div>
@@ -15,7 +16,7 @@ export function HomeScreen({ shell }: { shell: Shell }) {
             <div key={n.title} className="need"><div><h2 style={{ font: '600 17px var(--sans)' }}>{n.title}</h2><p className="muted">{n.detail}</p></div>
               <div className="row" style={{ gap: 24 }}>{n.due && <span className="muted">{shortDate(n.due)}</span>}{n.path ? <Link className="btn" to={n.path}>{n.action}</Link> : <span className="muted">{n.action}</span>}</div></div>))}
           </section>
-          {data.notices.length > 0 && <section className="card quiet"><h2>What changed</h2>{data.notices.map((n) => <p key={n.id}>{n.says}{n.about && <><br /><span className="muted">About {n.about}</span></>}</p>)}</section>}
+          {data.notices.length > 0 && <section className="card quiet"><div className="row" style={{ justifyContent: 'space-between', gap: 16 }}><h2>What changed</h2><button type="button" className="link muted" onClick={() => act(async () => { await send('/api/home/read'); reload(); })}>Clear</button></div>{data.notices.map((n) => <p key={n.id}>{n.says}{n.about && <><br /><span className="muted">About {n.about}</span></>}</p>)}</section>}
         </div>
       )}
       <Year shell={shell} />

@@ -40,6 +40,11 @@ export class Policy {
     const at: Standing = { relations: [ask.relation], roles: ['employee'], country: null, today: new Date().toISOString().slice(0, 10) };
     return decide(this.#rules, { actor: ask.actor, action: ask.action, subject: 0, purpose: ask.purpose, layer: ask.layer }, at).effect === 'allow';
   }
+  /** Where a feature is allowed, out of the countries on a page. Someone in any other country is left out before anything is worked out. */
+  countries(ask: { actor: number; action: string; relation: Relation; purpose: Purpose; layer: Layer }, among: string[]): string[] {
+    const today = new Date().toISOString().slice(0, 10);
+    return among.filter((country) => decide(this.#rules, { actor: ask.actor, action: ask.action, subject: 0, purpose: ask.purpose, layer: ask.layer }, { relations: [ask.relation], roles: ['employee'], country, today }).effect === 'allow');
+  }
   async decide(req: AccessRequest, within?: Sql): Promise<Decision> {
     const run = async (sql: Sql) => decide(this.#rules, req, await this.standing(sql, req.subject));
     return within ? run(within) : as(this.#pool, { actor: req.actor, purpose: req.purpose }, run);

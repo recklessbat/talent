@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import pg from 'pg';
 import { checkRules, checkSeason, type Rule, type SeasonConfig } from '@talent/core';
@@ -5,26 +6,35 @@ import { checkRules, checkSeason, type Rule, type SeasonConfig } from '@talent/c
 const here = new URL('../migrations/', import.meta.url);
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../../../config/${name}.json`, import.meta.url), 'utf8'));
 
+const files = () => readdirSync(here).filter((f) => f.endsWith('.sql')).sort().map((name) => { const sql = readFileSync(new URL(name, here), 'utf8'); return { name, sql, sum: createHash('sha256').update(sql).digest('hex') }; });
+
+/** One fingerprint of everything the made-up firm is built from: tables, configuration and the people themselves. */
+export function madeFrom(): string {
+  const h = createHash('sha256');
+  for (const dir of ['../migrations/', './synth/', '../../../config/']) for (const f of readdirSync(new URL(dir, import.meta.url)).sort()) h.update(f).update(readFileSync(new URL(dir + f, import.meta.url)));
+  return h.digest('hex');
+}
+
 export async function migrate(ownerUrl: string, { reset = false } = {}): Promise<string[]> {
   const c = new pg.Client({ connectionString: ownerUrl });
   await c.connect();
   try {
     if (reset) await c.query('drop schema if exists app cascade; drop schema if exists public cascade; create schema public;');
-    await c.query('create table if not exists migration (name text primary key, at timestamptz not null default now())');
+    await c.query('create table if not exists migration (name text primary key, sum text not null, at timestamptz not null default now())');
     const done = new Set((await c.query('select name from migration')).rows.map((r) => r.name));
-    const todo = readdirSync(here).filter((f) => f.endsWith('.sql') && !done.has(f)).sort();
+    const todo = files().filter((f) => !done.has(f.name));
     for (const f of todo) {
       await c.query('begin');
       try {
-        await c.query(readFileSync(new URL(f, here), 'utf8'));
-        await c.query('insert into migration (name) values ($1)', [f]);
+        await c.query(f.sql);
+        await c.query('insert into migration (name, sum) values ($1, $2)', [f.name, f.sum]);
         await c.query('commit');
       } catch (e) {
         await c.query('rollback');
-        throw new Error(`${f}: ${(e as Error).message}`);
+        throw new Error(`${f.name}: ${(e as Error).message}`);
       }
     }
-    return todo;
+    return todo.map((f) => f.name);
   } finally {
     await c.end();
   }

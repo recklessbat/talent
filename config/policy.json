@@ -398,7 +398,7 @@
   },
   {
     "id": "review-coverage",
-    "says": "Leaders and HR see manager reviews of people they cover.",
+    "says": "Leaders and HR read a review once it is submitted.",
     "layer": "data",
     "action": "review.read",
     "who": [
@@ -407,7 +407,10 @@
     ],
     "effect": "allow",
     "owner": "HR policy",
-    "from": "2026-01-01"
+    "from": "2026-01-01",
+    "when": {
+      "submitted": true
+    }
   },
   {
     "id": "review-released",
@@ -847,6 +850,269 @@
     ],
     "owner": "Employment counsel",
     "effect": "deny",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-cascade",
+    "says": "Leaders send goals to the teams that report to them.",
+    "layer": "feature",
+    "action": "goal.cascade",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-plan-send",
+    "says": "People send next year’s goals to their manager.",
+    "layer": "feature",
+    "action": "goal_plan.send",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-plan-agree",
+    "says": "Anyone who leads a person can agree their goals.",
+    "layer": "feature",
+    "action": "goal_plan.agree",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "evidence-self",
+    "says": "People pin evidence to their own goals, and see what is pinned.",
+    "layer": "data",
+    "action": "evidence.*",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "evidence-coverage",
+    "says": "Leaders and HR see what is pinned for people they cover.",
+    "layer": "data",
+    "action": "evidence.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "evidence-pin",
+    "says": "Leaders can pin evidence for people they lead.",
+    "layer": "data",
+    "action": "evidence.pin",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "request-own",
+    "says": "People can ask for feedback about themselves.",
+    "layer": "feature",
+    "action": "feedback.request",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "request-coverage",
+    "says": "Leaders can ask for feedback about people they lead.",
+    "layer": "feature",
+    "action": "feedback.request",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "rating-sign",
+    "says": "Unit leaders sign off ratings for their unit, and can send back a unit below them.",
+    "layer": "feature",
+    "action": "rating.sign",
+    "roles": [
+      "leader"
+    ],
+    "effect": "allow",
+    "owner": "Performance team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "case-write",
+    "says": "Leaders write the promotion form and name sponsors for people they lead.",
+    "layer": "feature",
+    "action": "case.write",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "case-approve",
+    "says": "Unit leaders approve the slate for their unit.",
+    "layer": "feature",
+    "action": "case.approve",
+    "roles": [
+      "leader"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "directors-read",
+    "says": "The operating committee and HR see Managing Director numbers for every business. Counts only, no names.",
+    "layer": "data",
+    "action": "directors.read",
+    "roles": [
+      "committee",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "directors-sign",
+    "says": "The operating committee signs Managing Director numbers, or sends one business back.",
+    "layer": "feature",
+    "action": "directors.sign",
+    "roles": [
+      "committee"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "sponsor-answer",
+    "says": "Only the person asked can answer as a sponsor.",
+    "layer": "feature",
+    "action": "sponsorship.answer",
+    "when": {
+      "sponsor": true
+    },
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-never-for-sponsors",
+    "says": "AI does not answer for a sponsor.",
+    "layer": "ai",
+    "action": "sponsorship.*",
+    "effect": "deny",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-drafts-case",
+    "says": "AI may draft a promotion form for someone a leader has already nominated.",
+    "layer": "ai",
+    "action": "case.draft",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-author",
+    "says": "The manager writing a review can read it at any time. Nobody else sees an unfinished one.",
+    "layer": "data",
+    "action": "review.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "self-review-write",
+    "says": "People write their own self-evaluation.",
+    "layer": "feature",
+    "action": "self_review.write",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-write",
+    "says": "The direct manager writes the review.",
+    "layer": "feature",
+    "action": "review.write",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-talk",
+    "says": "The direct manager says when they have talked.",
+    "layer": "feature",
+    "action": "review.release",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-drafts-review",
+    "says": "AI may draft a review for the manager who will write it. The manager keeps it or edits it.",
+    "layer": "ai",
+    "action": "review.draft",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "draft-own",
+    "says": "A stored draft is read only by the person it was written for.",
+    "layer": "data",
+    "action": "draft.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
     "from": "2026-01-01"
   }
 ]

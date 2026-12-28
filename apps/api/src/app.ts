@@ -1,11 +1,23 @@
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { advance, blockers, checkSeason, close, dueOn, forCountry, LEVELS, opensOn, SeasonError, sendBack, sign, type Purpose, type Relation, type Role, type SeasonConfig, type SeasonState } from '@talent/core';
+import { advance, blockers, checkSeason, close, dueOn, forCountry, LEVELS, opensOn, SeasonError, sendBack, sign, type Purpose, type Role, type SeasonConfig, type SeasonState } from '@talent/core';
 import { as, NotAllowed, Policy, STORY, type Sql } from '@talent/db';
 import { readFileSync } from 'node:fs';
-import { SORTS, type Home, type LensLink, type Me, type Need, type Persona, type Process, type Profile, type Roster, type RosterRow, type Scope, type SeasonAdmin, type SeasonView, type Shell, type UpwardYear } from './contract.ts';
+import { calibrate, signNeed } from './calibrate.ts';
+import { PROMPT } from './claude.ts';
+import { FROM, like, Missing, pickScope, ROW, Says, scopesOf, type Ctx } from './ctx.ts';
+import { draftsFor, sampleWriter, type Drafting, type DraftWriter } from './drafts.ts';
+import { evaluate, evaluateNeeds } from './evaluate.ts';
+import { feedback, upwardFor } from './feedback.ts';
+import { goals } from './goals.ts';
+import { notes, notesOn } from './notes.ts';
+import { approveNeed, promote, sponsorNeed } from './promote.ts';
+import { SORTS, type Home, type LensLink, type Me, type Need, type Persona, type Process, type Profile, type Roster, type RosterRow, type SeasonAdmin, type SeasonView, type Shell } from './contract.ts';
 
 const processes = (JSON.parse(readFileSync(new URL('../../../config/seasons.json', import.meta.url), 'utf8')) as { processes: { number: string; name: string; season: string; phase: string; lens: string }[] }).processes;
+
+/** Lenses that open. The rest show where they will be. */
+const BUILT = new Set(['Goals', 'Feedback', 'Calibrate', 'Promote', 'Evaluate']);
 
 export interface Options {
   pool: pg.Pool;
@@ -14,19 +26,19 @@ export interface Options {
   today: () => string;
   /** Lists people to switch between. Development only. */
   personas?: boolean;
+  /** Writes drafts. Left out, every draft is a labeled sample. */
+  writer?: DraftWriter;
 }
 
-class Missing extends Error {}
-
-export async function buildApp({ pool, identify, today, personas = false }: Options): Promise<FastifyInstance> {
-  const app = Fastify({ logger: false, bodyLimit: 256 * 1024 });
+export async function buildApp({ pool, identify, today, personas = false, writer = sampleWriter }: Options): Promise<FastifyInstance> {
+  const app = Fastify({ logger: false, bodyLimit: 256 * 1024, ajv: { customOptions: { removeAdditional: false } } });
   const policy = new Policy(pool);
   await policy.load();
 
   // The same short answer whether something is hidden or does not exist, so an error never gives anything away.
   app.setErrorHandler((e: Error & { statusCode?: number }, _req, reply) => {
     if (e instanceof NotAllowed || e instanceof Missing) return reply.code(404).send({ says: 'This is not available.' });
-    if (e instanceof SeasonError) return reply.code(409).send({ says: e.message });
+    if (e instanceof SeasonError || e instanceof Says) return reply.code(409).send({ says: e.message });
     if (e.statusCode === 401) return reply.code(401).send({ says: 'Please sign in.' });
     if (e.statusCode && e.statusCode < 500) return reply.code(e.statusCode).send({ says: 'That request was not understood.' });
     console.error(e);
@@ -41,7 +53,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   };
   const run = async <T>(req: FastifyRequest, purpose: Purpose, work: (sql: Sql, me: number) => Promise<T>) => {
     const me = await actor(req);
-    return as(pool, { actor: me, purpose, shown: { path: req.url } }, (sql) => work(sql, me));
+    return as(pool, { actor: me, purpose, today: today(), shown: { path: req.url } }, (sql) => work(sql, me));
   };
 
   const whoAmI = async (sql: Sql, me: number): Promise<Me> => {
@@ -49,6 +61,20 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     if (!p) throw new Missing();
     return { ...p, roles: (await policy.standing(sql, null)).roles };
   };
+
+  const setting = async <T,>(sql: Sql, key: string) => (await sql<{ value: T }>('select value from setting where key = $1 and valid_from <= app.today() order by valid_from desc limit 1', [key]))[0]!.value;
+  const ctx: Ctx = {
+    drafts: (req, sections, gather) => draftsFor((work) => run(req, 'review_draft', work), writer, PROMPT, sections, async (sql, me) => ({ ...(await gather(sql, me)), with_: await setting<Drafting>(sql, 'drafting') }), today()),
+    processes: (sql, me) => yearFor(sql, me),
+    policy, today, run, whoAmI, year: () => Number(today().slice(0, 4)),
+    setting,
+  };
+  calibrate(app, ctx);
+  notes(app, ctx);
+  promote(app, ctx);
+  goals(app, ctx);
+  feedback(app, ctx);
+  evaluate(app, ctx);
 
   // ---------- Seasons ----------
   interface Row { id: string; year: number; country: string | null; state: SeasonState; version: number; config: SeasonConfig }
@@ -69,7 +95,9 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
         });
       const next = mine.find((x) => x.status === 'later' && x.opens >= today());
       const done = mine.filter((x) => x.status === 'done').at(-1);
-      return mine.find((x) => x.status === 'open') ?? (done && done.year === Number(today().slice(0, 4)) ? { ...done, ...(next ? { next: next.opens } : {}) } : next ?? done ?? mine.at(-1)!);
+      // Early in a new year, the one that just finished is still the one people mean: there are conversations to have about it.
+      const recent = done && (done.year === Number(today().slice(0, 4)) || Date.parse(today()) - Date.parse(done.due) < 60 * 864e5);
+      return mine.find((x) => x.status === 'open') ?? (done && recent ? { ...done, ...(next ? { next: next.opens } : {}) } : next ?? done ?? mine.at(-1)!);
     });
   };
 
@@ -80,9 +108,10 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     const month = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
     const cycle = (name: string): LensLink => {
       const mine = year.filter((y) => y.lens === name);
-      if (mine.some((y) => y.status === 'open')) return { name, path: null, state: 'open' };
+      if (mine.some((y) => y.status === 'open')) return { name, path: BUILT.has(name) ? `/${name.toLowerCase()}` : null, state: 'open' };
       const next = mine.map((y) => (y.status === 'later' ? y.opens : y.next)).filter((x) => x !== undefined).sort()[0];
-      return { name, path: null, state: 'later', ...(next ? { opens: month(next) } : {}) };
+      // Evaluate keeps its link all year, because readouts and conversations live there.
+      return { name, path: name === 'Evaluate' ? '/evaluate' : null, state: 'later', ...(next ? { opens: month(next) } : {}) };
     };
     // A lens links only once it is built. Until then it shows where it will be.
     const lenses: LensLink[] = [{ name: 'Home', path: '/', state: 'always' }];
@@ -90,6 +119,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     lenses.push(cycle('Goals'), cycle('Feedback'));
     if (leads || hr) lenses.push(cycle('Calibrate'), cycle('Promote'));
     lenses.push(cycle('Evaluate'));
+    if (hr) lenses.push({ name: 'Notes', path: '/notes', state: 'always' });
     if (hr || who.roles.includes('admin')) lenses.push({ name: 'Seasons', path: '/seasons', state: 'always' });
     return { me: who, lenses, year, today: today() };
   }));
@@ -98,13 +128,14 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     const who = await whoAmI(sql, me);
     const needs: Need[] = [];
     const year = await yearFor(sql, me);
-    const writing = year.find((y) => y.name === 'Review writing');
-    if (who.directs && writing?.status === 'open') {
-      const [r] = await sql<{ left: number; all: number }>("select count(*)::int as all, count(*) filter (where not exists (select 1 from review r where r.person_id = v.person_id and r.year = $1 and r.kind = 'manager' and r.submitted_on is not null))::int as left from coverage v where v.viewer_id = app.actor() and v.direct", [writing.year]);
-      if (r!.left) needs.push({ title: 'Year-end reviews', detail: `${r!.all - r!.left} of ${r!.all} are written.`, due: writing.due, action: 'See your team', path: '/explore?scope=directs' });
-    }
-    const [asked] = await sql<{ n: number; name: string }>("select count(*)::int as n, min(p.name) as name from sponsorship s join promotion_case c on c.id = s.case_id join person p on p.id = c.person_id where s.sponsor_id = $1 and s.answer = 'asked'", [me]);
-    if (asked?.n) needs.push({ title: asked.n === 1 ? 'A sponsor request' : `${asked.n} sponsor requests`, detail: asked.n === 1 ? `You were asked to sponsor ${asked.name}.` : `You were asked to sponsor ${asked.name} and ${asked.n - 1} more.`, due: null, action: 'Coming with Promote', path: '' });
+    const sign = await signNeed(sql, year);
+    if (sign) needs.push(sign);
+    needs.push(...(await evaluateNeeds(sql, me, year, who.directs > 0)));
+    const [ask] = await sql<{ n: number; id: number; about: number; name: string; by: string; self: boolean }>("select count(*) over ()::int as n, r.id, r.about_id as about, b.name, a.name as by, r.asked_by = r.about_id as self from feedback_request r join person a on a.id = r.asked_by join person b on b.id = r.about_id where r.to_id = $1 and r.status = 'asked' order by r.on_date, r.id limit 1", [me]);
+    if (ask) needs.push({ title: ask.n === 1 ? 'A request for feedback' : `${ask.n} requests for feedback`, detail: `${ask.by} asked for your view of ${ask.self ? 'their work' : ask.name}${ask.n > 1 ? `, and ${ask.n - 1} more` : ''}.`, due: null, action: ask.n === 1 ? 'Give feedback' : 'See requests', path: ask.n === 1 ? `/feedback/give?about=${ask.about}&ask=${ask.id}` : '/feedback' });
+    const sponsor = await sponsorNeed(sql, me);
+    if (sponsor) needs.push(sponsor);
+    needs.push(...(await approveNeed(sql, year, who.roles.includes('committee'))));
     if (who.roles.includes('hr')) {
       for (const s of await seasonRows(sql)) {
         const { config, state } = live(s);
@@ -117,25 +148,23 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     return { headline: count === 0 ? 'Nothing needs you today' : count === 1 ? 'One thing needs you' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][count] ?? count} things need you`, needs, notices };
   }));
 
-  // ---------- The roster ----------
-  const ROW = `d.person_id as id, d.no, d.name, d.job, d.level, d.since::text, d.since_why as "sinceWhy", d.unit, d.parent, d.manager, d.manager_id as "managerId", d.city, d.country::text, d.hired::text, d.directs, d.total`;
-  const RATED = `, (select coalesce(json_agg(json_build_object('year', r.year, 'what', r.what, 'how', r.how) order by r.year desc), '[]') from (select * from rating r where r.person_id = d.person_id and r.round = 'final' and r.state = 'locked' order by r.year desc limit 2) r) as ratings`;
-  const SETS: Record<Scope, { which: string; relation: Relation }> = { directs: { which: 'v.direct', relation: 'leads' }, organization: { which: 'v.leads', relation: 'leads' }, coverage: { which: 'v.hr', relation: 'hr' } };
+  /** Clears what changed, once it has been read. */
+  app.post('/api/home/read', (req) => run(req, 'browse', async (sql, me) => { await sql('update notice set read_at = now() where person_id = $1 and read_at is null', [me]); return {}; }));
 
-  app.get<{ Querystring: Record<string, string> }>('/api/roster', { schema: { querystring: { type: 'object', additionalProperties: false, properties: { scope: { enum: Object.keys(SETS) }, q: { type: 'string', maxLength: 80 }, level: { enum: [...LEVELS, ''] }, country: { type: 'string', maxLength: 2 }, sort: { enum: SORTS }, dir: { enum: ['asc', 'desc'] }, page: { type: 'integer', minimum: 1 } } } } },
+  // ---------- The roster ----------
+  const RATED = `, (select coalesce(json_agg(json_build_object('year', r.year, 'what', r.what, 'how', r.how) order by r.year desc), '[]') from (select * from rating r where r.person_id = d.person_id and r.round = 'final' and r.state = 'locked' order by r.year desc limit 2) r) as ratings`;
+
+  app.get<{ Querystring: Record<string, string> }>('/api/roster', { schema: { querystring: { type: 'object', additionalProperties: false, properties: { scope: { enum: ['directs', 'organization', 'coverage'] }, q: { type: 'string', maxLength: 80 }, level: { enum: [...LEVELS, ''] }, country: { type: 'string', maxLength: 2 }, sort: { enum: SORTS }, dir: { enum: ['asc', 'desc'] }, page: { type: 'integer', minimum: 1 } } } } },
     (req) => run(req, 'browse', async (sql, me): Promise<Roster> => {
       const who = await whoAmI(sql, me);
-      const scopes: Scope[] = [...(who.directs ? (['directs'] as const) : []), ...(who.total > who.directs || who.roles.includes('leader') ? (['organization'] as const) : []), ...(who.roles.includes('hr') ? (['coverage'] as const) : [])];
-      const scope = (scopes.includes(req.query.scope as Scope) ? req.query.scope : scopes[0]) as Scope | undefined;
-      if (!scope) throw new Missing();
-      const { which, relation } = SETS[scope];
-      const showRatings = policy.forGroup({ actor: me, action: 'rating.read', relation, purpose: 'browse', layer: 'data' });
+      const scopes = scopesOf(who), scope = pickScope(who, req.query.scope);
+      const showRatings = policy.forGroup({ actor: me, action: 'rating.read', relation: scope === 'coverage' ? 'hr' : 'leads', purpose: 'browse', layer: 'data' });
       const size = 25, page = Number(req.query.page ?? 1);
       const order = { name: 'd.name', level: 'd.rank', unit: 'd.unit', manager: 'd.manager', city: 'd.city', hired: 'd.hired' }[req.query.sort as 'name'] ?? 'd.name';
       const dir = req.query.dir === 'desc' ? 'desc' : 'asc';
-      const from = `from coverage v join directory d on d.person_id = v.person_id where v.viewer_id = app.actor() and ${which}`;
+      const from = FROM(scope);
       const match = "and ($1::text is null or d.name ilike '%' || $1 || '%' or d.no ilike $1 || '%') and ($2::text is null or d.level = $2) and ($3::text is null or d.country = $3)";
-      const args = [req.query.q?.trim().replace(/[\\%_]/g, '\\$&') || null, req.query.level || null, req.query.country || null];
+      const args = [like(req.query.q), req.query.level || null, req.query.country || null];
       // Pick the page first, then look up ratings for those 25 people only.
       const rows = await sql<RosterRow>(`select ${ROW} ${showRatings ? RATED : ''} from (select d.* ${from} ${match} order by ${order} ${dir}, d.name, d.person_id limit ${size} offset ${(page - 1) * size}) d order by ${order} ${dir}, d.name, d.person_id`, args);
       const levels = await sql<{ level: Roster['levels'][number]['level']; n: number }>(`select d.level, count(*)::int as n ${from} ${match} group by d.level, d.rank order by d.rank`, args);
@@ -152,7 +181,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     // The E360 is for people who lead or cover someone. Everyone has their own Career view instead.
     if (!at.relations.some((r) => r === 'leads' || r === 'hr')) throw new Missing();
     const may = (action: string, facts = {}) => policy.answer({ actor: me, action, subject: id, purpose: 'e360', layer: 'data', facts }, at).effect === 'allow';
-    const out: Profile = { person };
+    const out: Profile = { person, leads: at.relations.includes('leads') };
     if (may('history.read')) {
       const jobs = await sql<{ on: string; event: string; level: string; unit: string; city: string; manager: string | null }>('select lower(a.during)::text as on, a.event, a.level, u.name as unit, a.city, m.name as manager from assignment a join org_unit u on u.id = a.unit_id left join person m on m.id = a.manager_id where a.person_id = $1 order by lower(a.during) desc', [id]);
       out.timeline = jobs.map((j) => ({ on: j.on, what: { hire: 'Joined the firm', promotion: `Promoted to ${j.level}`, transfer: `Moved to ${j.unit}`, 'new manager': `Started reporting to ${j.manager}`, move: `Moved to ${j.city}` }[j.event]!, detail: j.event === 'hire' ? `${j.level}, ${j.city}` : j.unit }));
@@ -164,18 +193,8 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     if (may('feedback.read', { visibility: 'both' })) out.themes = await sql('select l.label as term, t.kind, count(*)::int as n from feedback f join feedback_term t on t.feedback_id = f.id join list_term l on l.id = t.term_id where f.subject_id = $1 group by 1, 2 order by 3 desc, 1 limit 8', [id]);
     if (may('goal.read')) out.threads = await sql('select l.label as term, t.status, t.opened_year as opened, t.closed_year as closed, t.reopened_year as reopened from thread t join list_term l on l.id = t.term_id where t.person_id = $1 order by t.opened_year desc, 1', [id]);
     if (may('pay.read')) out.pay = await sql('select year, base, bonus, currency from pay where person_id = $1 order by year desc limit 5', [id]);
-    if (person.directs && may('upward.read', { campaignClosed: true, enoughResponses: true })) {
-      const scores = await sql<{ year: number; shown: boolean; area: string; average: number | null; answered: number | null; asked: number | null }>('select * from app.upward($1)', [id]);
-      const themes = await sql<{ year: number; kind: string; label: string }>('select * from app.upward_themes($1)', [id]);
-      out.upward = [...new Set(scores.map((s) => s.year))].map((year): UpwardYear => {
-        const mine = scores.filter((s) => s.year === year), say = (k: string) => themes.filter((t) => t.year === year && t.kind === k).map((t) => t.label);
-        return { year, shown: mine[0]!.shown, answered: mine[0]!.answered, asked: mine[0]!.asked, scores: mine[0]!.shown ? mine.map(({ area, average }) => ({ area, average })) : [], strengths: say('strength'), development: say('development') };
-      });
-    }
-    // Notes are already limited to the ones this person wrote, was shared, or covers for HR.
-    const notes = await sql<{ id: number; text: string | null; author: string; role: string; on: string; editor: string | null; edited_on: string | null; removed_on: string | null; mine: boolean }>(`select n.id, n.text, a.name as author, n.author_role as role, n.written_on::text as on, e.name as editor, n.edited_on::text, n.removed_on::text, n.author_id = app.actor() as mine
-      from note n join person a on a.id = n.author_id left join person e on e.id = n.edited_by where n.subject_id = $1 order by n.written_on desc, n.id desc limit 40`, [id]);
-    out.notes = notes.filter((n) => n.removed_on === null || n.mine || at.relations.includes('hr')).map((n) => ({ id: n.id, text: n.text, author: n.author, role: n.role, on: n.on, edited: n.editor ? { by: n.editor, on: n.edited_on! } : null, removed: n.removed_on !== null }));
+    if (person.directs && may('upward.read', { campaignClosed: true, enoughResponses: true })) out.upward = await upwardFor(sql, id);
+    out.notes = await notesOn(sql, id, at.relations.includes('hr'));
     return out;
   }));
 

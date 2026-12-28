@@ -4,6 +4,8 @@
 create function app.actor() returns int language sql stable parallel safe as $$ select nullif(current_setting('app.actor', true), '')::int $$;
 create function app.purpose() returns text language sql stable parallel safe as $$ select coalesce(nullif(current_setting('app.purpose', true), ''), 'browse') $$;
 
+-- The made-up firm lives on a fixed day. Real use leaves this unset.
+create function app.today() returns date language sql stable parallel safe as $$ select coalesce(nullif(current_setting('app.today', true), '')::date, current_date) $$;
 create function app.level_rank(l text) returns int language sql immutable as $$ select array_position(array['Analyst','Associate','Vice President','Executive Director','Managing Director'], l) $$;
 
 -- Who may look at whom. Pass one person to work out only theirs.
@@ -31,6 +33,8 @@ end $$;
 create function app.rebuild() returns void language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   delete from hierarchy; delete from unit_closure; delete from directory;
+  -- Fresh counts of each table as it fills. Without them the database guesses, and at full size the next step takes minutes instead of seconds.
+  analyze assignment; analyze person; analyze org_unit; analyze unit_leader;
   insert into hierarchy
     with recursive up as (
       select manager_id as leader_id, person_id, 1 as depth from assignment where upper_inf(during) and manager_id is not null
@@ -39,13 +43,16 @@ begin
     select leader_id, person_id, min(depth) from up group by 1, 2;
   insert into unit_closure
     with recursive t as (select id as ancestor_id, id as unit_id from org_unit union all select t.ancestor_id, u.id from t join org_unit u on u.parent_id = t.unit_id) select * from t;
+  analyze hierarchy; analyze unit_closure;
   insert into directory
     select p.id, p.employee_no, p.name, a.job, a.level, app.level_rank(a.level), a.unit_id, u.name, up.name, a.manager_id, m.name, a.city, a.country, p.hired_on, coalesce(s.since, p.hired_on), coalesce(s.event, 'hire'), coalesce(n.directs, 0), coalesce(n.total, 0)
     from person p join assignment a on a.person_id = p.id and upper_inf(a.during) join org_unit u on u.id = a.unit_id left join org_unit up on up.id = u.parent_id left join person m on m.id = a.manager_id
       left join (select distinct on (person_id) person_id, lower(during) as since, event from assignment where event in ('promotion', 'hire') order by person_id, lower(during) desc) s on s.person_id = p.id
       left join (select leader_id, count(*) filter (where depth = 1) as directs, count(*) as total from hierarchy group by 1) n on n.leader_id = p.id
     where p.left_on is null;
+  analyze directory;
   perform app.rebuild_coverage();
+  analyze coverage;
 end $$;
 
 -- Taking away a role or a coverage area works at once, not at the next rebuild.
@@ -123,13 +130,19 @@ create policy w on note for insert with check (author_id = app.actor() and ((aut
 create policy u on note for update using (removed_on is null and subject_id <> app.actor() and (author_id = app.actor() or exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = note.subject_id and v.hr))) with check (subject_id <> app.actor());
 create policy r on note_version for select using (exists (select 1 from note n where n.id = note_id and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = n.subject_id and v.hr)));
 
+-- Once a unit is signed off, its ratings hold still. Only someone who leads a unit above it can still change them.
+create function app.rating_free(wanted int, wanted_year int, wanted_round text) returns boolean language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  return not exists (select 1 from directory d join unit_closure c on c.unit_id = d.unit_id join rating_signoff s on s.unit_id = c.ancestor_id and s.year = wanted_year and s.round = wanted_round
+    where d.person_id = wanted and not exists (select 1 from unit_closure up join unit_leader l on l.unit_id = up.ancestor_id and upper_inf(l.during) and l.person_id = app.actor() where up.unit_id = c.ancestor_id and up.ancestor_id <> up.unit_id));
+end $$;
 create policy r on rating for select using (exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id) or (person_id = app.actor() and released_on is not null and app.purpose() <> 'self_evaluation'));
 create policy u on rating for update using (
-  (state = 'open' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.leads)) or (state = 'closed' and app.purpose() = 'review' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.direct)))
+  (state = 'open' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.leads) and app.rating_free(person_id, year, round)) or (state = 'closed' and app.purpose() = 'review' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.direct)))
   with check (rater_id = app.actor());
 create policy r on review for select using (
   case kind when 'self' then person_id = app.actor() or (submitted_on is not null and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = review.person_id))
-  else exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = review.person_id) or (person_id = app.actor() and released_on is not null) end);
+  else author_id = app.actor() or (submitted_on is not null and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = review.person_id)) or (person_id = app.actor() and released_on is not null) end);
 create policy r on pay for select using (app.purpose() = 'e360' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = pay.person_id));
 create policy r on leave_period for select using (app.purpose() = 'e360' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = leave_period.person_id)
   and not exists (select 1 from assignment a where a.person_id = leave_period.person_id and upper_inf(a.during) and a.country::text in (select app.hidden_in('leave.read'))));
@@ -160,9 +173,9 @@ create policy r on audit_event for select using (app.holds('auditor'));
 -- The minimum applies to every question on its own, because "unable to answer" can leave one question with fewer answers than the survey.
 create function app.upward(manager int) returns table (year int, shown boolean, question_id int, area text, average numeric, answered int, asked int)
 language sql stable security definer set search_path = public, pg_temp as $$
-  with least as (select greatest(3, coalesce((select (value)::text::int from setting where key = 'upwardMinimumResponses' and current_date >= valid_from order by valid_from desc limit 1), 3)) as n),
+  with least as (select greatest(3, coalesce((select (value)::text::int from setting where key = 'upwardMinimumResponses' and app.today() >= valid_from order by valid_from desc limit 1), 3)) as n),
   ok as (select manager = app.actor() or exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = manager) as yes),
-  years as (select c.year, count(r.id)::int as n from upward_campaign c join upward_response r on r.year = c.year and r.manager_id = manager where c.closed_on is not null and c.closed_on < current_date group by 1),
+  years as (select c.year, count(r.id)::int as n from upward_campaign c join upward_response r on r.year = c.year and r.manager_id = manager where c.closed_on is not null and c.closed_on < app.today() group by 1),
   scores as (select r.year, a.question_id, avg(a.score) as average, count(a.score) as n from upward_response r join upward_answer a on a.response_id = r.id where r.manager_id = manager group by 1, 2)
   select y.year, y.n >= least.n, q.id, q.area,
     case when y.n >= least.n and s.n >= least.n then round(s.average, 1) end,
@@ -192,7 +205,7 @@ begin
   -- Only the loader may skip this, and it signs in as someone else. The application's own login never can.
   if session_user <> 'talent_app' and current_setting('app.loading', true) = 'yes' then return null; end if;
   who := coalesce(j->>'person_id', j->>'subject_id', (select c.person_id::text from promotion_case c where c.id = (j->>'case_id')::int))::int;
-  perform app.audit(tg_table_name || '.' || lower(tg_op), who, coalesce(j->>'id', concat_ws('/', j->>'person_id', j->>'case_id', j->>'year', j->>'round')), o, n);
+  perform app.audit(tg_table_name || '.' || lower(tg_op), who, coalesce(j->>'id', concat_ws('/', j->>'person_id', j->>'case_id', j->>'unit_id', j->>'sponsor_id', j->>'year', j->>'radar_year', j->>'round')), o, n);
   return null;
 end $$;
 do $$ declare t text; begin
@@ -203,9 +216,10 @@ do $$ declare t text; begin
 create function app.keep_note() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if tg_op = 'UPDATE' and new.text is not distinct from old.text and new.removed_on is not distinct from old.removed_on then return new; end if;
+  if old.text is null then new.removed_by := null; new.removed_on := null; return new; end if; -- Undo, through app.restore_note only
   if (new.subject_id, new.author_id, new.author_role, new.written_on) is distinct from (old.subject_id, old.author_id, old.author_role, old.written_on) then raise exception 'Who wrote a note, when and about whom cannot change'; end if;
   insert into note_version (note_id, version, text, changed_by) select old.id, 1 + count(*), old.text, app.actor() from note_version where note_id = old.id;
-  if new.text is null then new.removed_by := app.actor(); new.removed_on := current_date; else new.edited_by := app.actor(); new.edited_on := current_date; end if;
+  if new.text is null then new.removed_by := app.actor(); new.removed_on := app.today(); else new.edited_by := app.actor(); new.edited_on := app.today(); end if;
   if app.actor() <> old.author_id then
     insert into notice (person_id, about_id, says) values (old.author_id, old.subject_id, case when new.text is null then 'HR removed a note you wrote' else 'HR edited a note you wrote' end);
   end if;
@@ -225,14 +239,17 @@ begin
 end $$;
 create trigger tell after update on rating for each row execute function app.tell_rating();
 
--- A sponsor is never more junior than the nominee, and never works for them.
+-- A sponsor is never more junior than the nominee, never works for them, and is never the manager who puts them forward and writes the form.
+create function app.sponsor_problem(nominee int, sponsor int, nominator int) returns text language sql stable security definer set search_path = public, pg_temp as $$
+  select case when sponsor = nominee then 'Nobody can sponsor themselves'
+    when sponsor = nominator then 'Whoever nominates someone cannot also sponsor them'
+    when exists (select 1 from assignment where person_id = nominee and upper_inf(during) and manager_id = sponsor) then 'Their own manager cannot sponsor them'
+    when exists (select 1 from hierarchy where leader_id = nominee and person_id = sponsor) then 'A sponsor cannot work for the nominee'
+    when (select app.level_rank(s.level) < app.level_rank(n.level) from assignment s, assignment n where s.person_id = sponsor and upper_inf(s.during) and n.person_id = nominee and upper_inf(n.during)) then 'A sponsor cannot be more junior than the nominee' end $$;
 create function app.check_sponsor() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
-declare nominee int := (select person_id from promotion_case where id = new.case_id);
+declare why text := (select app.sponsor_problem(c.person_id, new.sponsor_id, c.nominated_by) from promotion_case c where c.id = new.case_id);
 begin
-  if new.sponsor_id = nominee then raise exception 'Nobody can sponsor themselves'; end if;
-  if exists (select 1 from hierarchy where leader_id = nominee and person_id = new.sponsor_id) then raise exception 'A sponsor cannot work for the nominee'; end if;
-  if (select app.level_rank(s.level) < app.level_rank(n.level) from assignment s, assignment n where s.person_id = new.sponsor_id and upper_inf(s.during) and n.person_id = nominee and upper_inf(n.during))
-    then raise exception 'A sponsor cannot be more junior than the nominee'; end if;
+  if why is not null then raise exception '%', why; end if;
   return new;
 end $$;
 create trigger check_sponsor before insert or update on sponsorship for each row execute function app.check_sponsor();
@@ -246,7 +263,7 @@ grant insert (subject_id, author_id, author_role, written_on, workflow, goal_id,
 grant update (what, how, rater_id) on rating to talent_app;
 grant update (read_at) on notice to talent_app;
 revoke execute on all functions in schema app from public;
-grant execute on function app.actor, app.purpose, app.holds, app.standing, app.hidden_in, app.sponsors, app.upward, app.upward_themes, app.audit, app.level_rank to talent_app;
+grant execute on function app.actor, app.purpose, app.today, app.holds, app.standing, app.hidden_in, app.sponsors, app.upward, app.upward_themes, app.audit, app.level_rank, app.sponsor_problem to talent_app;
 
 -- Seasons move only through this door. It checks the role again, and that nobody else moved the season first.
 create function app.move_season(wanted_id text, wanted_year int, wanted_country char(2), was int, next jsonb) returns boolean language plpgsql security definer set search_path = public, pg_temp as $$

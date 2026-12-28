@@ -7,6 +7,8 @@ import { CHECKS, FIRM_GOALS, GROW, HR_NOTES, NOTES, ORG_GOALS, OWN_GOALS, PLACES
 
 export const YEARS = [2023, 2024, 2025, 2026] as const;
 const NOW = 2026;
+/** The day the made-up firm lives on. Ratings, promotions and reviews are all open. */
+export const TODAY = '2026-12-14';
 const OF = { S: 'Standout', A: 'Achiever', N: 'Needs Improvement' } as const;
 const QUESTIONS = [
   ['Direction', 'My manager makes clear what matters most in my work.'], ['Coaching', 'My manager gives me feedback that helps me improve.'], ['Delegation', 'My manager trusts me to make decisions about my work.'],
@@ -134,6 +136,11 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
         inherited.set(`${year}/${b.business!.name}`, [...top, ...mine]);
       }
     }
+    // Next year's goals have started to come down from the top.
+    for (const [text, category] of FIRM_GOALS.slice(0, 3)) await objective(++oid, 1, NOW + 1, text, category, null, ceo.id);
+    const tech = businesses.find((b) => b.business!.name === 'Technology')!;
+    await objective(++oid, tech.id, NOW + 1, 'Move the last three systems off the old platform', 'Technical', null, tech.leaders[0]!);
+    await objective(++oid, unitNamed('Client Technology'), NOW + 1, 'Bring client onboarding under four days in every country', 'Stakeholder and client', null, id(STORY.priya));
     await db.finish('assignment', 'unit_leader', 'role_grant', 'hr_coverage', 'objective');
 
     // ---------- Four years for everyone ----------
@@ -177,7 +184,7 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
         if (boss) {
           const mid = cast && !old ? [OF[cast.mid[0] as 'S'], OF[cast.mid[1] as 'S']] : [r.chance(0.86) ? what : 'Achiever', r.chance(0.86) ? how : 'Achiever'];
           if (year >= 2023) await rating(p.id, year, 'mid', mid[0], mid[1], boss.id, old ? 'locked' : 'closed', old ? `${year + 1}-02-10` : null);
-          await rating(p.id, year, 'final', what, how, boss.id, old ? 'locked' : 'closed', old ? `${year + 1}-02-10` : null);
+          await rating(p.id, year, 'final', what, how, boss.id, old ? 'locked' : 'open', old ? `${year + 1}-02-10` : null);
         }
         const scale = [70, 105, 165, 260, 420][LEVELS.indexOf(p.level)]! * 1000 * p.place.rate;
         const base = Math.round((scale * (1 - 0.045 * (NOW - year)) * (0.94 + 0.12 * ((p.id * 37) % 100) / 100)) / 1000) * 1000;
@@ -193,7 +200,7 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
             const src = { f: 'firm', o: 'organization', m: 'manager', s: 'self' }[source]!;
             await goal(++gid, p.id, year, text, src === 'self' ? 'Leadership' : 'Technical', src, null, status);
             goals.push({ id: gid, status });
-            await checkIn(gid, who === p.name.split(' ')[0] ? p.id : boss!.id, dayIn(year, 9, 11), said);
+            await checkIn(gid, who === p.name.split(' ')[0] ? p.id : boss!.id, said.includes('September') ? `${year}-08-${String(dayIn(year, 9, 11).slice(8)).padStart(2, '0')}` : dayIn(year, 9, 11), said);
           }
         } else {
           const from_ = [...(inherited.get(`${year}/${p.business.name}`) ?? [])].sort(() => r.next() - 0.5).slice(0, r.int(1, 2));
@@ -225,9 +232,10 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
 
         // Reviews
         if (boss) {
-          const sent = `${year}-12-${String(r.int(2, 12)).padStart(2, '0')}`;
-          await review(p.id, year, 'self', p.id, r.pick(REVIEW.self), 'I asked for feedback early this year, and I acted on most of it.', 'written', 'written', sent, null);
-          if (old || r.chance(0.4)) await review(p.id, year, 'manager', boss.id, REVIEW.what[what], REVIEW.how[how], 'written', 'written', old ? `${year + 1}-01-12` : '2026-12-22', old ? `${year + 1}-02-10` : null);
+          const sent = old || p.place.country === 'DE' || (p.no !== STORY.amanda && r.chance(0.8)) ? `${year}-12-${String(r.int(2, 11)).padStart(2, '0')}` : null;
+          if (old || sent) await review(p.id, year, 'self', p.id, r.pick(REVIEW.self), 'I asked for feedback early this year, and I acted on most of it.', 'written', 'written', sent, null);
+          const early = cast && boss.no === STORY.david ? ([STORY.helen, STORY.omar, STORY.lena] as string[]).includes(p.no) : r.chance(0.2);
+          if (old || early) await review(p.id, year, 'manager', boss.id, REVIEW.what[what], REVIEW.how[how], 'written', 'written', old ? `${year + 1}-01-12` : TODAY, old ? `${year + 1}-02-10` : null);
         }
       }
       // Focus areas that follow a person across years
@@ -259,6 +267,12 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
     await note(id(STORY.ines), david, 'manager', '2026-10-28', 'E360', null, 'Ask how the coaching time is going.', '{}');
     await note(id(STORY.kofi), grace, 'hr', '2026-11-20', 'Eligibility', null, HR_NOTES[0], '{}');
     await note(id(STORY.amanda), grace, 'hr', '2026-11-18', 'E360', null, HR_NOTES[1], '{}');
+
+    const request = db.table('feedback_request', { asked_by: 'int', about_id: 'int', to_id: 'int', prompt: 'text', on_date: 'date' });
+    await request(id(STORY.amanda), id(STORY.amanda), david, 'How did the client session in September go from where you sat?', '2026-12-09');
+    await request(david, id(STORY.claire), id(STORY.helen), 'Anything on how the security reviews landed with your teams.', '2026-12-10');
+    await request(david, id(STORY.arjun), id(STORY.ravi), 'What should I know about his year?', '2026-12-10');
+    await request(id(STORY.mei), id(STORY.mei), id(STORY.amanda), 'One thing I could do differently when we launch together.', '2026-12-08');
 
     // ---------- Upward feedback ----------
     for (const [i, [area, says]] of QUESTIONS.entries()) await c.query('insert into upward_question values ($1, 1, $2, $3, 2024, null)', [i + 1, area, says]);
@@ -292,26 +306,28 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
     const sponsor = db.table('sponsorship', { case_id: 'int', sponsor_id: 'int', relationship: 'text', answer: 'text' });
     const eligible = db.table('eligibility', { case_id: 'int', eligible: 'bool', set_by: 'int' });
     const reason = db.table('eligibility_reason', { case_id: 'int', reason: 'text' });
-    const decision = db.table('case_decision', { case_id: 'int', leader_id: 'int', decision: 'text' });
+    const decision = db.table('case_decision', { case_id: 'int', unit_id: 'int', leader_id: 'int', decision: 'text', signed_on: 'date' });
     const senior = LEVELS.map((_, i) => firm.people.filter((p) => LEVELS.indexOf(p.level) >= i && p.layer <= 7));
     const hrFor = (p: Person) => rest[businesses.findIndex((b) => b.business!.name === p.business.name) % rest.length]!.id;
     let kid = 0;
     const above = (p: Person) => { const out: number[] = []; for (let b = p.boss; b; b = b.boss) out.push(b.id); return out; };
-    const nominate = async (p: Person, year: number, outcome: string, confirmed: number) => {
+    const slate: { id: number; p: Person }[] = [];
+    const nominate = async (p: Person, year: number, outcome: string, confirmed: number, status = outcome === 'taken off' ? 'draft' : 'complete', checked = true) => {
       const rank = LEVELS.indexOf(p.level);
       await kase(++kid, p.id, year, LEVELS[rank + 1], p.boss!.id, outcome);
-      await form(kid, 'Has done the work of the next level for most of this year.', 'Would lead a larger team across two locations.', outcome === 'taken off' ? 'draft' : 'complete');
+      await form(kid, status === 'not started' ? '' : 'Has done the work of the next level for most of this year.', status === 'not started' ? '' : 'Would lead a larger team across two locations.', status);
+      if (year === NOW + 1 && outcome === 'on the radar') slate.push({ id: kid, p });
       const asked = new Set<number>();
-      for (let tries = 0; asked.size < 3 && tries < 200; tries++) {
+      for (let tries = 0; status !== 'not started' && asked.size < 3 && tries < 200; tries++) {
         const s = r.pick(senior[rank]!);
         let works = false; for (let b: Person | null = s; b; b = b.boss) if (b.id === p.id) works = true;
         if (!works && s.id !== p.boss!.id) asked.add(s.id);
       }
       let k = 0; for (const s of asked) await sponsor(kid, s, r.pick(['client', 'partner', 'advisor or mentor', 'colleague']), k++ < confirmed ? 'confirmed' : 'asked');
       const ok = outcome !== 'not eligible';
-      await eligible(kid, ok, hrFor(p));
+      if (checked) await eligible(kid, ok, hrFor(p));
       if (!ok) await reason(kid, r.pick(['Less than a year in level', 'Open conduct matter', 'Mandatory training not complete']));
-      if (year === 2027 && outcome === 'on the radar') await decision(kid, above(p)[Math.min(1, above(p).length - 1)], 'approve');
+      
     };
     const wanted = new Set<string>([STORY.kofi, STORY.stephen, STORY.mei, STORY.elena]);
     for (const p of firm.people) {
@@ -333,16 +349,50 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
     }
     await db.finish('promotion_case'); await db.finish('position'); await db.finish();
 
-    // ---------- Where the seasons stand on 28 December 2026 ----------
+    // The people we follow: this January's slate, the next radar, and some who were considered before.
+    const cast1 = (no: string) => firm.by.get(no)!, named = (n: string) => firm.people.find((p) => p.cast && p.name === n)!;
+    for (const no of [STORY.ines, STORY.amanda, STORY.arjun]) await nominate(cast1(no), 2027, 'on the radar', 3);
+    for (const n of ['Lucas Meyer', 'Nadia Haddad']) await nominate(named(n), 2027, 'on the radar', 3);
+    await nominate(named('Tara Singh'), 2027, 'not eligible', 3);
+    await nominate(cast1(STORY.helen), 2026, 'declined', 3);
+    await nominate(cast1(STORY.omar), 2026, 'taken off', 2);
+    await nominate(cast1(STORY.claire), 2028, 'on the radar', 0, 'not started', false);
+    await nominate(cast1(STORY.ravi), 2028, 'on the radar', 1, 'draft', false);
+    const elsewhere = firm.people.find((p) => !p.cast && p.level === 'Executive Director' && p.boss && p.business.name !== 'Technology' && p.layer === 5)!;
+    await nominate(elsewhere, 2028, 'on the radar', 2, 'draft', false);
+    await sponsor(kid, david, 'partner', 'asked');
+    // Every unit has decided, except the four still to come.
+    const above4 = new Set([tech.id, unitNamed('Client Technology'), unitNamed('Wealth Technology')]);
+    for (const { id: k, p } of slate) for (let u = firm.units.find((x) => x.id === p.unit.id); u && u.kind !== 'firm'; u = firm.units.find((x) => x.id === u!.parent)) if (u.leaders.length && !u.leaders.includes(p.id) && !above4.has(u.id)) await decision(k, u.id, u.leaders[0]!, 'approve', '2026-12-10');
+    await db.finish('promotion_case'); await db.finish();
+    await c.query("update sponsorship set answer = 'declined' where answer = 'asked' and case_id = (select id from promotion_case where person_id = $1 and radar_year = 2027)", [id(STORY.stephen)]);
+
+    // ---------- Ratings are signed off from the bottom up. Four people have yet to sign. ----------
+    const signoff = db.table('rating_signoff', { unit_id: 'int', year: 'int', round: 'text', signed_by: 'int', on_date: 'date' });
+    const change = db.table('rating_change', { person_id: 'int', year: 'int', round: 'text', by_id: 'int', on_date: 'date', in_review: 'bool', what_was: 'text', how_was: 'text', what: 'text', how: 'text' });
+    const waiting = new Set([1, tech.id, unitNamed('Client Technology'), unitNamed('Wealth Technology')]);
+    for (const u of firm.units) {
+      if (!u.leaders.length) continue;
+      await signoff(u.id, NOW - 1, 'final', u.leaders[0]!, `${NOW - 1}-12-17`);
+      if (!waiting.has(u.id)) await signoff(u.id, NOW, 'final', u.leaders[0]!, '2026-12-11');
+    }
+    const finals = (await c.query<{ id: number; what: string; how: string; by: number }>("select r.person_id as id, r.what, r.how, h.leader_id as by from rating r join hierarchy h on h.person_id = r.person_id and h.depth = 2 join unit_leader l on l.person_id = h.leader_id join directory d on d.person_id = r.person_id and d.unit_id = l.unit_id where r.year = $1 and r.round = 'final' and r.person_id % 17 = 3 order by 1", [NOW])).rows;
+    const cast = new Set(firm.people.filter((p) => p.cast).map((p) => p.id));
+    for (const f of finals) if (!cast.has(f.id)) await change(f.id, NOW, 'final', f.by, '2026-12-08', false, f.what === 'Achiever' ? 'Standout' : 'Achiever', f.how, f.what, f.how);
+    await db.finish();
+
+    // ---------- Where the seasons stand today ----------
     const configs = (await c.query<{ config: SeasonConfig }>('select config from season_config')).rows.map((x) => x.config);
     const facts = new Proxy({}, { get: () => true }) as Record<string, boolean>;
-    const signedOn: Record<string, string> = { 'eligibility-checked': '2026-11-06', 'mid-closed': '2026-06-30', 'upward-closed': '2026-11-02', 'self-evaluations-in': '2026-12-14', 'ratings-closed': '2026-12-18', 'promotions-signed': '2026-12-22' };
+    const signedOn: Record<string, string> = { 'eligibility-checked': '2026-11-06', 'mid-closed': '2026-06-30', 'upward-closed': '2026-11-02' };
     for (const config of configs) for (const country of [null, ...Object.keys(config.variants ?? {})]) {
-      let s = advance(config, start(config), NOW, '2026-12-28');
+      let s = advance(config, start(config), NOW, TODAY);
       for (const ph of config.phases) if (ph.gate && signedOn[ph.gate.id]) s = sign(config, s, NOW, { gate: ph.gate.id, by: rest[0]!.id, roles: ['hr', 'leader', 'committee'], at: `${signedOn[ph.gate.id]}T17:00:00Z`, facts });
-      await c.query('insert into season (id, year, country, state) values ($1, $2, $3, $4)', [config.id, NOW, country, advance(config, s, NOW, '2026-12-28')]);
+      await c.query('insert into season (id, year, country, state) values ($1, $2, $3, $4)', [config.id, NOW, country, advance(config, s, NOW, TODAY)]);
       await c.query('insert into season (id, year, country, state) values ($1, $2, $3, $4)', [config.id, NOW + 1, country, start(config)]);
     }
+    // New records carry on after the ones loaded here.
+    for (const t of ['objective', 'goal', 'feedback', 'promotion_case']) await c.query(`select setval(pg_get_serial_sequence('${t}', 'id'), (select max(id) from ${t}))`);
     await c.query('commit');
     await c.query('analyze');
     return { ...db.counts(), units: firm.units.length, managers: firm.people.filter((p) => p.reports.length).length, layers: firm.people.reduce((m, p) => Math.max(m, p.layer), 0) };

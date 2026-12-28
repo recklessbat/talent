@@ -12,18 +12,18 @@ export function ManagerDot({ directs, total, name }: { directs: number; total: n
   return <span className="mg" tabIndex={0} role="img" aria-label={`${name} leads people: ${directs} direct reports, ${total} in all`}><span className="tip" aria-hidden="true"><b>{directs}</b> direct reports<br /><b>{total}</b> in all</span></span>;
 }
 
-export function Spread({ counts, target, label }: { counts: Record<RatingValue, number>; target?: Record<RatingValue, number>; label: string }) {
+export function Spread({ counts, target, label, foot = true, thin = false }: { counts: Record<RatingValue, number>; target?: Record<RatingValue, number>; label: string; foot?: boolean; thin?: boolean }) {
   const all = RATINGS.reduce((n, r) => n + counts[r], 0) || 1;
   const tone = { Standout: 'var(--so)', Achiever: 'var(--a)', 'Needs Improvement': 'var(--ni)' };
   const pct = (r: RatingValue) => Math.round((counts[r] / all) * 100);
   return (
     <figure className="stack" style={{ gap: 14 }}>
-      <figcaption className="row" style={{ justifyContent: 'space-between', gap: '4px 24px' }}><b>{label}</b><span className="num muted">{RATINGS.map((r) => `${SHORT[r]} ${pct(r)}%`).join('   ')}</span></figcaption>
-      <div className="spread" role="img" aria-label={`${label}: ${RATINGS.map((r) => `${r} ${pct(r)} percent`).join(', ')}`}>
-        {RATINGS.map((r) => <span key={r} style={{ flex: `0 1 ${(counts[r] / all) * 100}%`, background: tone[r] }} />)}
+      <figcaption className="row" style={{ justifyContent: 'space-between', gap: '4px 24px' }}>{thin ? <span className="muted">{label}</span> : <b>{label}</b>}<span className="row num muted" style={{ gap: 16 }}>{RATINGS.map((r) => <span key={r}>{SHORT[r]} {pct(r)}%</span>)}</span></figcaption>
+      <div className={`spread${thin ? ' thin' : ''}`} role="img" aria-label={`${label}: ${RATINGS.map((r) => `${r} ${pct(r)} percent`).join(', ')}`}>
+        {RATINGS.filter((r) => counts[r] > 0).map((r) => <span key={r} style={{ flex: `0 1 ${(counts[r] / all) * 100}%`, background: tone[r] }} />)}
         {target && <><span className="mark" style={{ left: `${target.Standout}%` }} /><span className="mark" style={{ left: `${target.Standout + target.Achiever}%` }} /></>}
       </div>
-      {target && <Foot>Dashed lines mark the target, {RATINGS.map((r) => target[r]).join(' / ')}</Foot>}
+      {target && foot && <Foot>Dashed lines mark the target, {RATINGS.map((r) => target[r]).join(' / ')}</Foot>}
     </figure>
   );
 }
@@ -45,11 +45,11 @@ export function UpwardBars({ years }: { years: { year: number; shown: boolean; a
   );
 }
 
-export function Decide<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
+export function Decide<T extends string>({ label, options, value, onChange, tight = false }: { tight?: boolean; label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const at = Math.max(0, options.indexOf(value as T));
   const move = (n: number) => { const i = (at + n + options.length) % options.length; refs.current[i]?.focus(); onChange(options[i]!); };
-  return <div className="decide" role="radiogroup" aria-label={label}>{options.map((o, i) => <button key={o} ref={(e) => { refs.current[i] = e; }} type="button" role="radio" aria-checked={o === value} tabIndex={i === at ? 0 : -1} onClick={() => onChange(o)} onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); } }}>{o}</button>)}</div>;
+  return <div className={`decide${tight ? ' tight' : ''}`} role="radiogroup" aria-label={label}>{options.map((o, i) => <button key={o} ref={(e) => { refs.current[i] = e; }} type="button" role="radio" aria-checked={o === value} tabIndex={i === at ? 0 : -1} onClick={() => onChange(o)} onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); } }}>{o}</button>)}</div>;
 }
 
 export interface Source { what: string; href?: string }

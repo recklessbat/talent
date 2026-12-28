@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Profile } from '@talent/api/contract';
-import { COUNTRY, longDate, monthYear, useGet, useTitle } from '../api.ts';
-import { Flow, Foot, Loading, Rate, SeenBy, Thread, Trouble, UpwardBars } from '../parts.tsx';
+import { COUNTRY, monthYear, useGet, useTitle } from '../api.ts';
+import { Notes } from '../forms.tsx';
+import { Flow, Foot, Loading, Rate, Thread, Trouble, UpwardBars } from '../parts.tsx';
 
 const money = (n: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(n);
 const FROM: Record<string, string> = { firm: 'Firm goal', organization: 'Organization goal', manager: 'From the manager', self: 'Their own goal' };
@@ -22,10 +23,10 @@ export function Person() {
   if (data.upward?.length) work['Upward'] = <UpwardBars years={data.upward} />;
   const time: Record<string, ReactNode> = {};
   if (data.timeline) time['Career'] = <Flow items={data.timeline.map((t, i) => ({ key: String(i), when: monthYear(t.on), what: t.what, detail: t.detail }))} />;
-  time['Notes'] = data.notes?.length ? <div className="stack" style={{ gap: 24 }}><Flow items={data.notes.map((n) => ({ key: String(n.id), when: `${longDate(n.on)}, ${n.author}${n.role === 'hr' ? ', HR' : ''}`, what: n.removed ? <span className="muted" style={{ fontWeight: 400 }}>This note was removed.</span> : <span style={{ fontWeight: 400 }}>{n.text}</span>, detail: n.edited && !n.removed ? `Edited ${longDate(n.edited.on)} by ${n.edited.by}` : undefined }))} /><SeenBy>{p.name.split(' ')[0]} never sees notes. HR can read them.</SeenBy></div> : <p className="muted">No notes yet.</p>;
+  time['Notes'] = <Notes person={p.id} first={p.name.split(' ')[0]!} workflow="E360" compact />;
   return (
     <div className="stack" style={{ gap: 28, paddingTop: 32 }}>
-      <div><Link to="/explore" className="muted" style={{ fontSize: 14 }}>Explore</Link><h1 style={{ marginTop: 10 }}>{p.name}</h1><p className="muted" style={{ marginTop: 6 }}>{p.job}, {p.unit}</p></div>
+      <div className="row" style={{ justifyContent: 'space-between', gap: '16px 32px', alignItems: 'flex-end' }}><div><Link to="/explore" className="muted" style={{ fontSize: 14 }}>Explore</Link><h1 style={{ marginTop: 10 }}>{p.name}</h1><p className="muted" style={{ marginTop: 6 }}>{p.job}, {p.unit}</p></div>{data.leads && <div className="row" style={{ gap: 12 }}><Link className="btn" to={`/feedback/ask?about=${p.id}`}>Ask for feedback</Link>{p.level !== 'Managing Director' && <Link className="btn" to={`/promote?nominate=${p.id}&name=${encodeURIComponent(p.name)}`}>Nominate</Link>}</div>}</div>
       <div className="e360">
         <section className="card"><h2>Profile</h2><dl className="facts">
           <dt>Level</dt><dd>{p.level}<br /><span className="muted" style={{ fontSize: 14 }}>{p.sinceWhy === 'promotion' ? 'Promoted' : 'Hired'} {monthYear(p.since)}</span></dd>

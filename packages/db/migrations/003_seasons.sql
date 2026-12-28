@@ -13,6 +13,11 @@ begin
   elsif new.id = 'mid-year' then
     want := case when signed ? 'mid-closed' then 'closed' else 'open' end;
     update rating set state = want where year = new.year and round = 'mid' and state in ('open', 'closed') and state <> want and person_id in (select app.follows(new.id, new.year, new.country));
+    -- Final ratings start from mid-year.
+    if want = 'closed' then
+      insert into rating (person_id, year, round, what, how, rater_id, state) select r.person_id, r.year, 'final', r.what, r.how, r.rater_id, 'open' from rating r
+        where r.year = new.year and r.round = 'mid' and r.person_id in (select app.follows(new.id, new.year, new.country)) on conflict do nothing;
+    end if;
   end if;
   return null;
 end $$;
@@ -29,9 +34,13 @@ begin
   with who as materialized (select f as person_id from app.follows(wanted_id, wanted_year, wanted_country) f),
   everyone as (select count(*) as n from who join directory d using (person_id) where d.manager_id is not null)
   select jsonb_strip_nulls(jsonb_build_object(
-    'Everyone has a What and a How', case when wanted_id in ('mid-year', 'year-end') then (select n from everyone) - (select count(*) from rating r join who using (person_id) where r.year = wanted_year and r.round = case wanted_id when 'mid-year' then 'mid' else 'final' end) end,
+    'Everyone has a What and a How', case when wanted_id in ('mid-year', 'year-end') then (select n from everyone) - (select count(*) from rating r join who using (person_id) where r.year = wanted_year and r.what is not null and r.how is not null and r.round = case wanted_id when 'mid-year' then 'mid' else 'final' end) end,
+    'Every leader has signed off', case when wanted_id = 'year-end' then (select count(distinct c.ancestor_id) from (select distinct d.unit_id from who join directory d using (person_id)) u join unit_closure c using (unit_id)
+      where exists (select 1 from unit_leader l where l.unit_id = c.ancestor_id and upper_inf(l.during)) and not exists (select 1 from rating_signoff s where s.unit_id = c.ancestor_id and s.year = wanted_year and s.round = 'final')) end,
     'Every review is submitted', case when wanted_id = 'year-end' then (select n from everyone) - (select count(*) from review r join who using (person_id) where r.year = wanted_year and r.kind = 'manager' and r.submitted_on is not null) end,
-    'Every candidate has a decision', case when wanted_id = 'year-end' then (select count(*) from promotion_case c join who using (person_id) where c.radar_year = wanted_year + 1 and c.outcome = 'on the radar' and not exists (select 1 from case_decision d where d.case_id = c.id)) end,
+    -- Everyone ready for a decision has every one they need. A case that was sent back is waiting for its manager, not for a leader.
+    'Every candidate has a decision', case when wanted_id = 'year-end' then (select count(*) from app.case_waits(wanted_year + 1) w join who using (person_id) where w.ready) end,
+    'The operating committee has signed Managing Director numbers', case when wanted_id = 'year-end' then (select count(*) from (select 1 where not exists (select 1 from committee_signoff where radar_year = wanted_year + 1)) x) end,
     'Every nominee has been checked for eligibility', case when wanted_id = 'nominations' then (select count(*) from promotion_case c join who using (person_id) where c.radar_year = wanted_year + 1 and not exists (select 1 from eligibility e where e.case_id = c.id)) end))
   into out;
   return out; -- how many are left for each; zero means it is done

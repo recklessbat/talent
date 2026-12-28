@@ -13,6 +13,7 @@
     "start": "node scripts/start.ts",
     "db:reset": "node packages/db/src/cli.ts reset",
     "seed": "node packages/db/src/cli.ts seed",
+    "claude": "node scripts/claude.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
