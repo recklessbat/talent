@@ -1,0 +1,1 @@
+{ "name": "@talent/api", "version": "0.1.0", "private": true, "type": "module", "exports": { "./contract": "./src/contract.ts" }, "dependencies": { "@talent/core": "*", "@talent/db": "*", "fastify": "^5.12.10" } }

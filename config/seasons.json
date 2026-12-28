@@ -1,0 +1,362 @@
+{
+  "seasons": [
+    {
+      "id": "goals",
+      "name": "Goals",
+      "accent": "#8A5A00",
+      "owner": "Performance team",
+      "kind": "season",
+      "phases": [
+        {
+          "id": "goal-setting",
+          "name": "Goal setting",
+          "opens": "01-04",
+          "due": "02-28",
+          "lens": "Goals",
+          "roles": [
+            "employee",
+            "manager",
+            "leader",
+            "hr"
+          ]
+        },
+        {
+          "id": "check-ins",
+          "name": "Goal check-ins",
+          "opens": "02-01",
+          "due": "12-31",
+          "lens": "Goals",
+          "roles": [
+            "employee",
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "mayOverlap": true
+        }
+      ],
+      "atClose": [
+        "carry-open-goals-forward"
+      ],
+      "variants": {
+        "IN": {
+          "phases": {
+            "goal-setting": {
+              "due": "03-15"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "feedback",
+      "name": "Feedback",
+      "accent": "#7A3E8E",
+      "owner": "Performance team",
+      "kind": "campaign",
+      "phases": [
+        {
+          "id": "feedback",
+          "name": "Feedback",
+          "opens": "01-01",
+          "due": "12-31",
+          "lens": "Feedback",
+          "roles": [
+            "employee",
+            "manager",
+            "leader",
+            "hr"
+          ]
+        }
+      ],
+      "atClose": []
+    },
+    {
+      "id": "nominations",
+      "name": "Promotion nominations",
+      "accent": "#1F4FA3",
+      "owner": "Promotions team",
+      "kind": "season",
+      "phases": [
+        {
+          "id": "nominate",
+          "name": "Promotion nominations",
+          "opens": "03-01",
+          "due": "10-31",
+          "lens": "Promote",
+          "roles": [
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "gate": {
+            "id": "eligibility-checked",
+            "says": "HR has checked everyone on the radar",
+            "signedBy": "hr",
+            "needs": [
+              "Every nominee has been checked for eligibility"
+            ]
+          }
+        }
+      ],
+      "atClose": [
+        "move-slate-to-review"
+      ]
+    },
+    {
+      "id": "mid-year",
+      "name": "Mid-year ratings",
+      "accent": "#0E6B63",
+      "owner": "Performance team",
+      "kind": "season",
+      "phases": [
+        {
+          "id": "mid-ratings",
+          "name": "Mid-year ratings",
+          "opens": "04-01",
+          "due": "06-30",
+          "lens": "Calibrate",
+          "roles": [
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "gate": {
+            "id": "mid-closed",
+            "says": "HR closes the mid-year round",
+            "signedBy": "hr",
+            "needs": [
+              "Everyone has a What and a How"
+            ]
+          }
+        }
+      ],
+      "atClose": [
+        "copy-mid-year-to-final"
+      ]
+    },
+    {
+      "id": "year-end",
+      "name": "Year end",
+      "accent": "#0E6B63",
+      "owner": "Performance team",
+      "kind": "season",
+      "phases": [
+        {
+          "id": "upward",
+          "name": "Upward feedback and reminders",
+          "opens": "09-01",
+          "due": "10-31",
+          "lens": "Feedback",
+          "roles": [
+            "employee",
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "gate": {
+            "id": "upward-closed",
+            "says": "HR closes the survey, and themes with enough responses are released",
+            "signedBy": "hr",
+            "needs": []
+          }
+        },
+        {
+          "id": "self-evaluation",
+          "name": "Self-evaluation",
+          "opens": "11-01",
+          "due": "12-12",
+          "lens": "Evaluate",
+          "roles": [
+            "employee",
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "gate": {
+            "id": "self-evaluations-in",
+            "says": "HR closes self-evaluations",
+            "signedBy": "hr",
+            "needs": []
+          }
+        },
+        {
+          "id": "final-ratings",
+          "name": "Final ratings",
+          "opens": "11-15",
+          "due": "12-18",
+          "lens": "Calibrate",
+          "roles": [
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "mayOverlap": true,
+          "gate": {
+            "id": "ratings-closed",
+            "says": "HR closes ratings",
+            "signedBy": "hr",
+            "needs": [
+              "Everyone has a What and a How",
+              "Every leader has signed off"
+            ]
+          }
+        },
+        {
+          "id": "promotion-review",
+          "name": "Promotion review",
+          "opens": "12-01",
+          "due": "12-22",
+          "lens": "Promote",
+          "roles": [
+            "leader",
+            "committee",
+            "hr"
+          ],
+          "mayOverlap": true,
+          "gate": {
+            "id": "promotions-signed",
+            "says": "HR signs off promotions",
+            "signedBy": "hr",
+            "needs": [
+              "Every candidate has a decision",
+              "The operating committee has signed Managing Director numbers"
+            ]
+          }
+        },
+        {
+          "id": "review-writing",
+          "name": "Review writing",
+          "opens": "12-14",
+          "due": "01-15",
+          "lens": "Evaluate",
+          "roles": [
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "untilNextYear": true,
+          "mayOverlap": true,
+          "gate": {
+            "id": "year-locked",
+            "says": "HR locks the year",
+            "signedBy": "hr",
+            "needs": [
+              "Every review is submitted"
+            ]
+          }
+        },
+        {
+          "id": "conversation",
+          "name": "Conversation, then readout",
+          "opens": "01-16",
+          "due": "02-15",
+          "lens": "Career",
+          "roles": [
+            "employee",
+            "manager",
+            "leader",
+            "hr"
+          ],
+          "opensNextYear": true
+        }
+      ],
+      "atClose": [
+        "lock-ratings-and-reviews",
+        "release-readouts",
+        "send-to-compensation"
+      ],
+      "variants": {
+        "DE": {
+          "phases": {
+            "self-evaluation": {
+              "due": "12-05"
+            },
+            "review-writing": {
+              "due": "01-31"
+            }
+          }
+        },
+        "FR": {
+          "phases": {
+            "review-writing": {
+              "due": "01-31"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "processes": [
+    {
+      "number": "1",
+      "name": "Goal setting",
+      "season": "goals",
+      "phase": "goal-setting",
+      "lens": "Goals"
+    },
+    {
+      "number": "2a",
+      "name": "Feedback",
+      "season": "feedback",
+      "phase": "feedback",
+      "lens": "Feedback"
+    },
+    {
+      "number": "2b",
+      "name": "Goal check-ins",
+      "season": "goals",
+      "phase": "check-ins",
+      "lens": "Goals"
+    },
+    {
+      "number": "3",
+      "name": "Promotion nominations",
+      "season": "nominations",
+      "phase": "nominate",
+      "lens": "Promote"
+    },
+    {
+      "number": "4",
+      "name": "Mid-year ratings",
+      "season": "mid-year",
+      "phase": "mid-ratings",
+      "lens": "Calibrate"
+    },
+    {
+      "number": "5",
+      "name": "Upward feedback",
+      "season": "year-end",
+      "phase": "upward",
+      "lens": "Feedback"
+    },
+    {
+      "number": "6",
+      "name": "Self-evaluations",
+      "season": "year-end",
+      "phase": "self-evaluation",
+      "lens": "Evaluate"
+    },
+    {
+      "number": "7",
+      "name": "Final ratings",
+      "season": "year-end",
+      "phase": "final-ratings",
+      "lens": "Calibrate"
+    },
+    {
+      "number": "8",
+      "name": "Promotion review",
+      "season": "year-end",
+      "phase": "promotion-review",
+      "lens": "Promote"
+    },
+    {
+      "number": "9",
+      "name": "Review writing",
+      "season": "year-end",
+      "phase": "review-writing",
+      "lens": "Evaluate"
+    }
+  ]
+}

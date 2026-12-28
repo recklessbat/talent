@@ -1,0 +1,852 @@
+[
+  {
+    "id": "directory",
+    "says": "Everyone can find anyone in the firm by name, job and place.",
+    "layer": "data",
+    "action": "person.read",
+    "who": [
+      "anyone"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "history-self",
+    "says": "People see their own career history.",
+    "layer": "data",
+    "action": "history.read",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "history-coverage",
+    "says": "Leaders and HR see the career history of people they cover.",
+    "layer": "data",
+    "action": "history.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-self",
+    "says": "People see and update their own goals.",
+    "layer": "data",
+    "action": "goal.*",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-coverage",
+    "says": "Leaders and HR see the goals of people they cover.",
+    "layer": "data",
+    "action": "goal.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-agree",
+    "says": "A manager can set and agree goals for people they lead.",
+    "layer": "data",
+    "action": "goal.write",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "checkin-read",
+    "says": "A check-in is open to the person, their leaders and HR.",
+    "layer": "data",
+    "action": "checkin.read",
+    "who": [
+      "self",
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "checkin-write",
+    "says": "The person or anyone who leads them can add a check-in.",
+    "layer": "data",
+    "action": "checkin.write",
+    "who": [
+      "self",
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "feedback-giver",
+    "says": "People see the feedback they gave.",
+    "layer": "data",
+    "action": "feedback.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "feedback-self",
+    "says": "People see feedback about them that was shared with them.",
+    "layer": "data",
+    "action": "feedback.read",
+    "who": [
+      "self"
+    ],
+    "when": {
+      "visibility": [
+        "employee",
+        "both"
+      ]
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "feedback-coverage",
+    "says": "Leaders and HR see feedback that was shared with the manager.",
+    "layer": "data",
+    "action": "feedback.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "when": {
+      "visibility": [
+        "manager",
+        "both"
+      ]
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "feedback-draft",
+    "says": "A review draft uses only feedback the employee can also see.",
+    "layer": "data",
+    "action": "feedback.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "purposes": [
+      "review_draft"
+    ],
+    "when": {
+      "visibility": [
+        "manager",
+        "employee"
+      ]
+    },
+    "effect": "deny",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "feedback-give",
+    "says": "Anyone can give anyone else feedback.",
+    "layer": "data",
+    "action": "feedback.give",
+    "who": [
+      "anyone"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "feedback-not-self",
+    "says": "Nobody gives feedback about themselves.",
+    "layer": "data",
+    "action": "feedback.give",
+    "who": [
+      "self"
+    ],
+    "effect": "deny",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-never-subject",
+    "says": "Nobody ever sees a note about themselves.",
+    "layer": "any",
+    "action": "note.*",
+    "who": [
+      "self"
+    ],
+    "effect": "deny",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-author",
+    "says": "Authors see their own notes.",
+    "layer": "data",
+    "action": "note.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-shared",
+    "says": "People see notes that were shared with them.",
+    "layer": "data",
+    "action": "note.read",
+    "when": {
+      "sharedWithActor": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-hr",
+    "says": "HR partners see every note on people they cover.",
+    "layer": "data",
+    "action": "note.read",
+    "who": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-write",
+    "says": "Leaders and HR can write notes on people they cover.",
+    "layer": "data",
+    "action": "note.write",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-edit-author",
+    "says": "An author can edit or remove their own note.",
+    "layer": "data",
+    "action": "note.edit",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-edit-hr",
+    "says": "HR can edit or remove any note on people they cover.",
+    "layer": "data",
+    "action": "note.edit",
+    "who": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "note-earlier-wording",
+    "says": "Only HR sees the wording before an edit.",
+    "layer": "data",
+    "action": "note_version.read",
+    "who": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "rating-coverage",
+    "says": "Leaders and HR see ratings of people they cover.",
+    "layer": "data",
+    "action": "rating.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "rating-self",
+    "says": "People see a rating once HR has locked the year and their manager has talked with them.",
+    "layer": "data",
+    "action": "rating.read",
+    "who": [
+      "self"
+    ],
+    "when": {
+      "released": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "rating-not-while-writing",
+    "says": "No rating from any year appears where someone writes a self-evaluation.",
+    "layer": "data",
+    "action": "rating.read",
+    "who": [
+      "self"
+    ],
+    "purposes": [
+      "self_evaluation"
+    ],
+    "effect": "deny",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "rating-calibrate",
+    "says": "Until HR closes ratings, anyone who leads the person can change one.",
+    "layer": "feature",
+    "action": "rating.set",
+    "who": [
+      "leads"
+    ],
+    "when": {
+      "ratingState": "open"
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "rating-in-review",
+    "says": "After HR closes ratings, only the direct manager can change one, inside that review.",
+    "layer": "feature",
+    "action": "rating.set",
+    "who": [
+      "direct_manager"
+    ],
+    "purposes": [
+      "review"
+    ],
+    "when": {
+      "ratingState": "closed"
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-self",
+    "says": "People see their own self-evaluation.",
+    "layer": "data",
+    "action": "self_review.read",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-self-coverage",
+    "says": "Leaders and HR see a self-evaluation once it is sent.",
+    "layer": "data",
+    "action": "self_review.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "when": {
+      "submitted": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-coverage",
+    "says": "Leaders and HR see manager reviews of people they cover.",
+    "layer": "data",
+    "action": "review.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-released",
+    "says": "People see their review once it is released.",
+    "layer": "data",
+    "action": "review.read",
+    "who": [
+      "self"
+    ],
+    "when": {
+      "released": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "pay-e360",
+    "says": "Pay appears on the E360 only.",
+    "layer": "data",
+    "action": "pay.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "purposes": [
+      "e360"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "leave-e360",
+    "says": "Leave appears on the E360 only, as dates with no type.",
+    "layer": "data",
+    "action": "leave.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "purposes": [
+      "e360"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "leave-hidden",
+    "says": "Leave is hidden where local rules require it.",
+    "layer": "data",
+    "action": "leave.read",
+    "countries": [
+      "DE",
+      "FR"
+    ],
+    "owner": "Employment counsel",
+    "effect": "deny",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "case-coverage",
+    "says": "Leaders and HR see promotion cases for people they cover.",
+    "layer": "data",
+    "action": "case.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "case-nominate",
+    "says": "Anyone who leads a person can nominate them.",
+    "layer": "feature",
+    "action": "case.nominate",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "case-decide",
+    "says": "Leaders decide on cases beneath them.",
+    "layer": "feature",
+    "action": "case.decide",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "sponsor-own",
+    "says": "A sponsor sees the request that was sent to them.",
+    "layer": "data",
+    "action": "sponsorship.read",
+    "when": {
+      "sponsor": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "sponsor-coverage",
+    "says": "Leaders and HR see who sponsors whom.",
+    "layer": "data",
+    "action": "sponsorship.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "sponsor-never-nominee",
+    "says": "A nominee never sees who was asked.",
+    "layer": "data",
+    "action": "sponsorship.read",
+    "who": [
+      "self"
+    ],
+    "effect": "deny",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "eligibility-outcome",
+    "says": "Leaders and HR see whether someone is eligible.",
+    "layer": "data",
+    "action": "eligibility.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "eligibility-reason",
+    "says": "Only HR sees the reason.",
+    "layer": "data",
+    "action": "eligibility_reason.read",
+    "who": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "eligibility-set",
+    "says": "Only HR marks someone eligible.",
+    "layer": "feature",
+    "action": "eligibility.set",
+    "who": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "upward-manager",
+    "says": "A manager sees their own upward scores once the campaign closes and enough people answered.",
+    "layer": "data",
+    "action": "upward.read",
+    "who": [
+      "self",
+      "leads",
+      "hr"
+    ],
+    "when": {
+      "campaignClosed": true,
+      "enoughResponses": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "successor-hr",
+    "says": "HR sees successors among the people they cover.",
+    "layer": "data",
+    "action": "successor.read",
+    "who": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "successor-author",
+    "says": "Whoever named a successor sees that record.",
+    "layer": "data",
+    "action": "successor.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "successor-disclosed",
+    "says": "A successor sees the record only when it is disclosed.",
+    "layer": "data",
+    "action": "successor.read",
+    "who": [
+      "self"
+    ],
+    "when": {
+      "disclosed": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "successor-hidden",
+    "says": "An undisclosed successor never sees the record, whoever named them.",
+    "layer": "any",
+    "action": "successor.read",
+    "who": [
+      "self"
+    ],
+    "when": {
+      "disclosed": false
+    },
+    "effect": "deny",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "gate-hr",
+    "says": "HR signs gates.",
+    "layer": "feature",
+    "action": "gate.sign",
+    "roles": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "gate-leader",
+    "says": "Leaders sign the gates that name them.",
+    "layer": "feature",
+    "action": "gate.sign",
+    "roles": [
+      "leader"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "gate-committee",
+    "says": "The operating committee signs the gates that name it.",
+    "layer": "feature",
+    "action": "gate.sign",
+    "roles": [
+      "committee"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "season-edit",
+    "says": "Administrators change seasons.",
+    "layer": "feature",
+    "action": "season.edit",
+    "roles": [
+      "admin"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "audit-read",
+    "says": "Only auditors read the audit trail.",
+    "layer": "data",
+    "action": "audit.read",
+    "roles": [
+      "auditor"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "network-suggest",
+    "says": "The application may suggest people to ask.",
+    "layer": "feature",
+    "action": "network.suggest",
+    "who": [
+      "self",
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "network-off",
+    "says": "Network suggestions are off in some countries.",
+    "layer": "feature",
+    "action": "network.suggest",
+    "countries": [
+      "DE",
+      "FR"
+    ],
+    "owner": "Employment counsel",
+    "effect": "deny",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-reads-goals",
+    "says": "AI may read goals and check-ins of anyone the person asking can.",
+    "layer": "ai",
+    "action": "goal.read",
+    "who": [
+      "self",
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-reads-checkins",
+    "says": "AI may read check-ins of anyone the person asking can.",
+    "layer": "ai",
+    "action": "checkin.read",
+    "who": [
+      "self",
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-reads-shared-feedback",
+    "says": "AI may use feedback the employee can also see.",
+    "layer": "ai",
+    "action": "feedback.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "when": {
+      "visibility": "both"
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-reads-own-feedback",
+    "says": "AI helping an employee may use feedback shared with them.",
+    "layer": "ai",
+    "action": "feedback.read",
+    "who": [
+      "self"
+    ],
+    "when": {
+      "visibility": [
+        "employee",
+        "both"
+      ]
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-reads-own-notes",
+    "says": "AI may use notes the person asking wrote.",
+    "layer": "ai",
+    "action": "note.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-reads-notes-hr",
+    "says": "AI helping an HR partner may use any note in their coverage.",
+    "layer": "ai",
+    "action": "note.read",
+    "who": [
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-nudges",
+    "says": "AI may ask a question about evidence and rating.",
+    "layer": "ai",
+    "action": "ai.nudge",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-nudges-off",
+    "says": "Rating nudges stay off until the works council agrees.",
+    "layer": "ai",
+    "action": "ai.nudge",
+    "countries": [
+      "DE"
+    ],
+    "owner": "Employment counsel",
+    "effect": "deny",
+    "from": "2026-01-01"
+  }
+]
