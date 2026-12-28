@@ -4,6 +4,7 @@ import type { Persona, Shell } from '@talent/api/contract';
 import { shortDate, soon, useGet } from './api.ts';
 import { Explore } from './screens/Explore.tsx';
 import { Gallery } from './screens/Gallery.tsx';
+import { GoalsMine, GoalsNext, GoalsTeam, GoalsTeams } from './screens/Goals.tsx';
 import { HomeScreen } from './screens/Home.tsx';
 import { Person } from './screens/Person.tsx';
 import { EditSeason, SeasonScreen, Seasons } from './screens/Seasons.tsx';
@@ -48,6 +49,10 @@ export function App() {
         <Routes>
           <Route path="/" element={<HomeScreen shell={shell} />} />
           <Route path="/explore" element={<Explore />} />
+          <Route path="/goals" element={<GoalsMine />} />
+          <Route path="/goals/team" element={<GoalsTeam />} />
+          <Route path="/goals/next" element={<GoalsNext />} />
+          <Route path="/goals/teams" element={<GoalsTeams />} />
           <Route path="/people/:id" element={<Person />} />
           <Route path="/seasons" element={<Seasons shell={shell} />} />
           <Route path="/seasons/:id/edit" element={<EditSeason />} />

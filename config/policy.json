@@ -848,5 +848,78 @@
     "owner": "Employment counsel",
     "effect": "deny",
     "from": "2026-01-01"
+  },
+  {
+    "id": "goal-cascade",
+    "says": "Leaders send goals to the teams that report to them.",
+    "layer": "feature",
+    "action": "goal.cascade",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-plan-send",
+    "says": "People send next year’s goals to their manager.",
+    "layer": "feature",
+    "action": "goal_plan.send",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "goal-plan-agree",
+    "says": "Anyone who leads a person can agree their goals.",
+    "layer": "feature",
+    "action": "goal_plan.agree",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "evidence-self",
+    "says": "People pin evidence to their own goals, and see what is pinned.",
+    "layer": "data",
+    "action": "evidence.*",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "evidence-coverage",
+    "says": "Leaders and HR see what is pinned for people they cover.",
+    "layer": "data",
+    "action": "evidence.read",
+    "who": [
+      "leads",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "evidence-pin",
+    "says": "Leaders can pin evidence for people they lead.",
+    "layer": "data",
+    "action": "evidence.pin",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
   }
 ]

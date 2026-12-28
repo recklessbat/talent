@@ -7,6 +7,8 @@ import { CHECKS, FIRM_GOALS, GROW, HR_NOTES, NOTES, ORG_GOALS, OWN_GOALS, PLACES
 
 export const YEARS = [2023, 2024, 2025, 2026] as const;
 const NOW = 2026;
+/** The day the made-up firm lives on. Ratings, promotions and reviews are all open. */
+export const TODAY = '2026-12-14';
 const OF = { S: 'Standout', A: 'Achiever', N: 'Needs Improvement' } as const;
 const QUESTIONS = [
   ['Direction', 'My manager makes clear what matters most in my work.'], ['Coaching', 'My manager gives me feedback that helps me improve.'], ['Delegation', 'My manager trusts me to make decisions about my work.'],
@@ -134,6 +136,11 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
         inherited.set(`${year}/${b.business!.name}`, [...top, ...mine]);
       }
     }
+    // Next year's goals have started to come down from the top.
+    for (const [text, category] of FIRM_GOALS.slice(0, 3)) await objective(++oid, 1, NOW + 1, text, category, null, ceo.id);
+    const tech = businesses.find((b) => b.business!.name === 'Technology')!;
+    await objective(++oid, tech.id, NOW + 1, 'Move the last three systems off the old platform', 'Technical', null, tech.leaders[0]!);
+    await objective(++oid, unitNamed('Client Technology'), NOW + 1, 'Bring client onboarding under four days in every country', 'Stakeholder and client', null, id(STORY.priya));
     await db.finish('assignment', 'unit_leader', 'role_grant', 'hr_coverage', 'objective');
 
     // ---------- Four years for everyone ----------
@@ -177,7 +184,7 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
         if (boss) {
           const mid = cast && !old ? [OF[cast.mid[0] as 'S'], OF[cast.mid[1] as 'S']] : [r.chance(0.86) ? what : 'Achiever', r.chance(0.86) ? how : 'Achiever'];
           if (year >= 2023) await rating(p.id, year, 'mid', mid[0], mid[1], boss.id, old ? 'locked' : 'closed', old ? `${year + 1}-02-10` : null);
-          await rating(p.id, year, 'final', what, how, boss.id, old ? 'locked' : 'closed', old ? `${year + 1}-02-10` : null);
+          await rating(p.id, year, 'final', what, how, boss.id, old ? 'locked' : 'open', old ? `${year + 1}-02-10` : null);
         }
         const scale = [70, 105, 165, 260, 420][LEVELS.indexOf(p.level)]! * 1000 * p.place.rate;
         const base = Math.round((scale * (1 - 0.045 * (NOW - year)) * (0.94 + 0.12 * ((p.id * 37) % 100) / 100)) / 1000) * 1000;
@@ -225,9 +232,10 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
 
         // Reviews
         if (boss) {
-          const sent = `${year}-12-${String(r.int(2, 12)).padStart(2, '0')}`;
-          await review(p.id, year, 'self', p.id, r.pick(REVIEW.self), 'I asked for feedback early this year, and I acted on most of it.', 'written', 'written', sent, null);
-          if (old || r.chance(0.4)) await review(p.id, year, 'manager', boss.id, REVIEW.what[what], REVIEW.how[how], 'written', 'written', old ? `${year + 1}-01-12` : '2026-12-22', old ? `${year + 1}-02-10` : null);
+          const sent = old || p.place.country === 'DE' || (p.no !== STORY.amanda && r.chance(0.8)) ? `${year}-12-${String(r.int(2, 11)).padStart(2, '0')}` : null;
+          if (old || sent) await review(p.id, year, 'self', p.id, r.pick(REVIEW.self), 'I asked for feedback early this year, and I acted on most of it.', 'written', 'written', sent, null);
+          const early = cast && boss.no === STORY.david ? ([STORY.helen, STORY.omar, STORY.lena] as string[]).includes(p.no) : r.chance(0.2);
+          if (old || early) await review(p.id, year, 'manager', boss.id, REVIEW.what[what], REVIEW.how[how], 'written', 'written', old ? `${year + 1}-01-12` : TODAY, old ? `${year + 1}-02-10` : null);
         }
       }
       // Focus areas that follow a person across years
@@ -311,7 +319,7 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
       const ok = outcome !== 'not eligible';
       await eligible(kid, ok, hrFor(p));
       if (!ok) await reason(kid, r.pick(['Less than a year in level', 'Open conduct matter', 'Mandatory training not complete']));
-      if (year === 2027 && outcome === 'on the radar') await decision(kid, above(p)[Math.min(1, above(p).length - 1)], 'approve');
+      
     };
     const wanted = new Set<string>([STORY.kofi, STORY.stephen, STORY.mei, STORY.elena]);
     for (const p of firm.people) {
@@ -333,16 +341,18 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
     }
     await db.finish('promotion_case'); await db.finish('position'); await db.finish();
 
-    // ---------- Where the seasons stand on 28 December 2026 ----------
+    // ---------- Where the seasons stand today ----------
     const configs = (await c.query<{ config: SeasonConfig }>('select config from season_config')).rows.map((x) => x.config);
     const facts = new Proxy({}, { get: () => true }) as Record<string, boolean>;
-    const signedOn: Record<string, string> = { 'eligibility-checked': '2026-11-06', 'mid-closed': '2026-06-30', 'upward-closed': '2026-11-02', 'self-evaluations-in': '2026-12-14', 'ratings-closed': '2026-12-18', 'promotions-signed': '2026-12-22' };
+    const signedOn: Record<string, string> = { 'eligibility-checked': '2026-11-06', 'mid-closed': '2026-06-30', 'upward-closed': '2026-11-02' };
     for (const config of configs) for (const country of [null, ...Object.keys(config.variants ?? {})]) {
-      let s = advance(config, start(config), NOW, '2026-12-28');
+      let s = advance(config, start(config), NOW, TODAY);
       for (const ph of config.phases) if (ph.gate && signedOn[ph.gate.id]) s = sign(config, s, NOW, { gate: ph.gate.id, by: rest[0]!.id, roles: ['hr', 'leader', 'committee'], at: `${signedOn[ph.gate.id]}T17:00:00Z`, facts });
-      await c.query('insert into season (id, year, country, state) values ($1, $2, $3, $4)', [config.id, NOW, country, advance(config, s, NOW, '2026-12-28')]);
+      await c.query('insert into season (id, year, country, state) values ($1, $2, $3, $4)', [config.id, NOW, country, advance(config, s, NOW, TODAY)]);
       await c.query('insert into season (id, year, country, state) values ($1, $2, $3, $4)', [config.id, NOW + 1, country, start(config)]);
     }
+    // New records carry on after the ones loaded here.
+    for (const t of ['objective', 'goal', 'feedback', 'promotion_case']) await c.query(`select setval(pg_get_serial_sequence('${t}', 'id'), (select max(id) from ${t}))`);
     await c.query('commit');
     await c.query('analyze');
     return { ...db.counts(), units: firm.units.length, managers: firm.people.filter((p) => p.reports.length).length, layers: firm.people.reduce((m, p) => Math.max(m, p.layer), 0) };

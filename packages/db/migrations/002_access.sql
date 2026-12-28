@@ -4,6 +4,8 @@
 create function app.actor() returns int language sql stable parallel safe as $$ select nullif(current_setting('app.actor', true), '')::int $$;
 create function app.purpose() returns text language sql stable parallel safe as $$ select coalesce(nullif(current_setting('app.purpose', true), ''), 'browse') $$;
 
+-- The made-up firm lives on a fixed day. Real use leaves this unset.
+create function app.today() returns date language sql stable parallel safe as $$ select coalesce(nullif(current_setting('app.today', true), '')::date, current_date) $$;
 create function app.level_rank(l text) returns int language sql immutable as $$ select array_position(array['Analyst','Associate','Vice President','Executive Director','Managing Director'], l) $$;
 
 -- Who may look at whom. Pass one person to work out only theirs.
@@ -160,9 +162,9 @@ create policy r on audit_event for select using (app.holds('auditor'));
 -- The minimum applies to every question on its own, because "unable to answer" can leave one question with fewer answers than the survey.
 create function app.upward(manager int) returns table (year int, shown boolean, question_id int, area text, average numeric, answered int, asked int)
 language sql stable security definer set search_path = public, pg_temp as $$
-  with least as (select greatest(3, coalesce((select (value)::text::int from setting where key = 'upwardMinimumResponses' and current_date >= valid_from order by valid_from desc limit 1), 3)) as n),
+  with least as (select greatest(3, coalesce((select (value)::text::int from setting where key = 'upwardMinimumResponses' and app.today() >= valid_from order by valid_from desc limit 1), 3)) as n),
   ok as (select manager = app.actor() or exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = manager) as yes),
-  years as (select c.year, count(r.id)::int as n from upward_campaign c join upward_response r on r.year = c.year and r.manager_id = manager where c.closed_on is not null and c.closed_on < current_date group by 1),
+  years as (select c.year, count(r.id)::int as n from upward_campaign c join upward_response r on r.year = c.year and r.manager_id = manager where c.closed_on is not null and c.closed_on < app.today() group by 1),
   scores as (select r.year, a.question_id, avg(a.score) as average, count(a.score) as n from upward_response r join upward_answer a on a.response_id = r.id where r.manager_id = manager group by 1, 2)
   select y.year, y.n >= least.n, q.id, q.area,
     case when y.n >= least.n and s.n >= least.n then round(s.average, 1) end,
@@ -203,9 +205,10 @@ do $$ declare t text; begin
 create function app.keep_note() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if tg_op = 'UPDATE' and new.text is not distinct from old.text and new.removed_on is not distinct from old.removed_on then return new; end if;
+  if old.text is null then new.removed_by := null; new.removed_on := null; return new; end if; -- Undo, through app.restore_note only
   if (new.subject_id, new.author_id, new.author_role, new.written_on) is distinct from (old.subject_id, old.author_id, old.author_role, old.written_on) then raise exception 'Who wrote a note, when and about whom cannot change'; end if;
   insert into note_version (note_id, version, text, changed_by) select old.id, 1 + count(*), old.text, app.actor() from note_version where note_id = old.id;
-  if new.text is null then new.removed_by := app.actor(); new.removed_on := current_date; else new.edited_by := app.actor(); new.edited_on := current_date; end if;
+  if new.text is null then new.removed_by := app.actor(); new.removed_on := app.today(); else new.edited_by := app.actor(); new.edited_on := app.today(); end if;
   if app.actor() <> old.author_id then
     insert into notice (person_id, about_id, says) values (old.author_id, old.subject_id, case when new.text is null then 'HR removed a note you wrote' else 'HR edited a note you wrote' end);
   end if;
@@ -246,7 +249,7 @@ grant insert (subject_id, author_id, author_role, written_on, workflow, goal_id,
 grant update (what, how, rater_id) on rating to talent_app;
 grant update (read_at) on notice to talent_app;
 revoke execute on all functions in schema app from public;
-grant execute on function app.actor, app.purpose, app.holds, app.standing, app.hidden_in, app.sponsors, app.upward, app.upward_themes, app.audit, app.level_rank to talent_app;
+grant execute on function app.actor, app.purpose, app.today, app.holds, app.standing, app.hidden_in, app.sponsors, app.upward, app.upward_themes, app.audit, app.level_rank to talent_app;
 
 -- Seasons move only through this door. It checks the role again, and that nobody else moved the season first.
 create function app.move_season(wanted_id text, wanted_year int, wanted_country char(2), was int, next jsonb) returns boolean language plpgsql security definer set search_path = public, pg_temp as $$

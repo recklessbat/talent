@@ -26,9 +26,24 @@ export interface Profile {
   timeline?: TimelineItem[]; ratings?: Ratings[]; goals?: { id: number; year: number; text: string; source: string; status: string; latest: string | null }[];
   themes?: { term: string; kind: 'strength' | 'development'; n: number }[]; threads?: { term: string; status: string; opened: number; closed: number | null; reopened: number | null }[];
   pay?: { year: number; base: number; bonus: number; currency: string }[]; upward?: UpwardYear[];
-  notes?: { id: number; text: string | null; author: string; role: string; on: string; edited: { by: string; on: string } | null; removed: boolean }[];
+  notes?: NoteView[];
 }
 
 export interface SeasonPhase { id: string; name: string; opens: string; due: string; status: PhaseStatus; lens: string; gate?: { id: string; says: string; signedBy: Role; signed: { by: string; at: string } | null; left: string[]; mine: boolean } }
 export interface SeasonView { id: string; name: string; accent: string; kind: SeasonConfig['kind']; owner: string; year: number; country: string | null; version: number; status: 'scheduled' | 'open' | 'closed'; phases: SeasonPhase[]; sentBack: { to: string; by: string; at: string }[]; canSendBack: boolean; canClose: boolean }
 export interface SeasonAdmin { config: SeasonConfig; version: number }
+
+// ---------- Notes and the directory ----------
+export interface Found { id: number; name: string; job: string; level: Level; unit: string; city: string }
+export interface NoteView { id: number; text: string | null; author: string; role: 'manager' | 'leader' | 'hr'; on: string; goal: string | null; shared: string[]; mine: boolean; canChange: boolean; edited: { by: string; on: string } | null; removed: { by: string; on: string } | null; /** HR only: the wording before each edit, newest first. */ earlier: { text: string; by: string }[] }
+export interface PersonNotes { person: { id: number; name: string; job: string; unit: string }; notes: NoteView[]; share: { id: number; name: string }[]; asHr: boolean }
+
+// ---------- Goals ----------
+export type GoalStatus = 'Not started' | 'On track' | 'Behind' | 'Met' | 'Not met' | 'Moved';
+export type GoalSource = 'firm' | 'organization' | 'manager' | 'self';
+export interface GoalView { id: number; year: number; text: string; category: string; source: GoalSource; status: GoalStatus; setBy: string | null; checkIns: { id: number; on: string; by: string; text: string }[]; partners: string[]; pinned: { id: number; source: string; text: string; on: string; mine: boolean }[] }
+export interface Plan { sent: string; agreed: string | null; by: string | null }
+export interface MyGoals { year: number; goals: GoalView[]; manager: string | null; nextOpen: boolean; scopes: Scope[]; leads: boolean }
+export interface TeamGoals { year: number; thisYear: number; nextOpen: boolean; rows: (RosterRow & { goals: { id: number; text: string; status: GoalStatus; source: GoalSource }[]; latest: { on: string; by: string; text: string } | null; plan: 'Sent to you' | 'Agreed' | null })[]; total: number; page: number; size: number; sum: { all: number; behind: number; met: number }; scopes: Scope[]; scope: Scope }
+export interface NextYear { year: number; kept: GoalView[]; ideas: { key: string; text: string; category: string; because: string; objective?: number; source?: 'firm' | 'organization' }[]; plan: Plan | null; manager: string | null }
+export interface CascadePage { year: number; unit: string; start: { id: number; text: string; category: string; from: string }[]; teams: { id: number; name: string; unit: string; total: number }[]; sent: { id: number; text: string; category: string; people: number; teams: string[] }[] }

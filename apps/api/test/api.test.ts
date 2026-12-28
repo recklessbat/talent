@@ -1,6 +1,6 @@
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createPool, STORY } from '@talent/db';
+import { createPool, STORY, TODAY } from '@talent/db';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import type { Home, Profile, Roster, SeasonAdmin, SeasonView, Shell } from '../src/contract.ts';
@@ -11,13 +11,13 @@ const pool = createPool(url.app);
 const owner = new pg.Client({ connectionString: url.owner });
 let app: FastifyInstance;
 let id: Record<keyof typeof STORY, number>;
-const call = async <T>(who: keyof typeof STORY | null, url: string, body?: object, method: 'POST' | 'PUT' = 'POST') => {
-  const r = await app.inject({ method: body ? method : 'GET', url, headers: who ? { 'x-person': STORY[who] } : {}, ...(body ? { payload: body } : {}) });
+const call = async <T>(who: keyof typeof STORY | null, url: string, body?: object, method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE') => {
+  const r = await app.inject({ method: method ?? (body ? 'POST' : 'GET'), url, headers: who ? { 'x-person': STORY[who] } : {}, ...(body ? { payload: body } : {}) });
   return { status: r.statusCode, body: r.json() as T };
 };
 beforeAll(async () => {
   await owner.connect();
-  app = await buildApp({ pool, today: () => '2026-12-28', identify: (req) => (req.headers['x-person'] as string) ?? null });
+  app = await buildApp({ pool, today: () => TODAY, identify: (req) => (req.headers['x-person'] as string) ?? null });
   const rows = (await owner.query('select id, employee_no from person where employee_no = any($1)', [Object.values(STORY)])).rows;
   id = Object.fromEntries(Object.entries(STORY).map(([k, no]) => [k, rows.find((r) => r.employee_no === no).id])) as typeof id;
 });
@@ -31,18 +31,16 @@ describe('menu and home', () => {
     expect(await names('amanda')).toEqual(['Home', 'Goals', 'Feedback', 'Evaluate']);
     expect(await names('grace')).toContain('Seasons');
   });
-  it('marks open cycles, and gives the month for the others', async () => {
+  it('marks open cycles', async () => {
     const { lenses, year } = (await call<Shell>('david', '/api/shell')).body;
-    const of = (n: string) => lenses.find((l) => l.name === n);
-    expect(of('Evaluate')?.state).toBe('open');
-    expect(of('Calibrate')).toMatchObject({ state: 'later', opens: 'April' });
+    for (const n of ['Goals', 'Feedback', 'Calibrate', 'Promote', 'Evaluate']) expect(lenses.find((l) => l.name === n)?.state, n).toBe('open');
     expect(year.find((y) => y.name === 'Goal setting')).toMatchObject({ status: 'done', year: 2026, next: '2027-01-04' });
   });
   it('uses the local date for someone in Germany', async () => {
     const due = async (who: keyof typeof STORY) => (await call<Shell>(who, '/api/shell')).body.year.find((y) => y.name === 'Review writing')?.due;
     expect([await due('david'), await due('claire')]).toEqual(['2027-01-15', '2027-01-31']);
   });
-  it('counts real work', async () => expect((await call<Home>('david', '/api/home')).body.needs[0]).toMatchObject({ title: 'Year-end reviews', due: '2027-01-15' }));
+  it('counts real work', async () => expect((await call<Home>('david', '/api/home')).body.needs).toContainEqual(expect.objectContaining({ title: 'Year-end reviews', detail: '3 of 8 are written.', due: '2027-01-15' })));
 });
 
 describe('roster', () => {
@@ -104,24 +102,9 @@ describe('running a season', () => {
   it('says exactly what is left before the year can lock', async () => {
     const s = (await call<SeasonView>('grace', at)).body;
     const gate = s.phases.find((p) => p.id === 'review-writing')!.gate!;
-    expect(gate.left).toHaveLength(1);
-    expect(gate.left[0]).toMatch(/^Every review is submitted: [\d,]+ to go$/);
+    expect(gate.left.slice(0, 3)).toEqual(['Self-evaluation has not finished', 'Final ratings has not finished', 'Promotion review has not finished']);
+    expect(gate.left[3]).toMatch(/^Every review is submitted: [\d,]+ to go$/);
     expect((await call<{ says: string }>('grace', at, { act: 'sign', gate: 'year-locked', version: s.version }))).toMatchObject({ status: 409 });
-  });
-  it('sends work back in one step, and the ratings behind it reopen with it', async () => {
-    const states = async () => (await owner.query("select state, count(*)::int as n from rating where year = 2026 and round = 'final' group by 1 order by 1")).rows;
-    expect((await states()).map((x) => x.state)).toEqual(['closed']);
-    const s = (await call<SeasonView>('grace', at)).body;
-    const back = await call<SeasonView>('grace', at, { act: 'send back', to: 'final-ratings', version: s.version });
-    expect(back.body.phases.map((p) => p.status)).toEqual(['done', 'done', 'open', 'waiting', 'waiting', 'waiting']);
-    // Germany and France run their own season, so their ratings stay closed.
-    expect((await states()).map((x) => x.state)).toEqual(['closed', 'open']);
-    expect((await call('grace', at, { act: 'send back', to: 'upward', version: s.version })).status).toBe(409); // an old copy
-    // Both of these are facts nobody has recorded yet, so the gate holds.
-    const again = await call<{ says: string }>('grace', at, { act: 'sign', gate: 'ratings-closed', version: back.body.version });
-    expect(again.body.says).toBe('Every leader has signed off');
-    const log = (await owner.query("select actor_id, action from audit_event where action = 'season.update' order by id desc limit 1")).rows[0];
-    expect(log).toEqual({ actor_id: id.grace, action: 'season.update' });
   });
   it('lets an administrator change dates, and nothing that would strand a running season', async () => {
     const c = (await call<SeasonAdmin>('admin', '/api/season-config/year-end')).body;

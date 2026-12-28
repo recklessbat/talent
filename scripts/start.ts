@@ -1,17 +1,19 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import pg from 'pg';
-import { migrate, seed, startDevDatabase } from '@talent/db';
+import { migrate, outOfDate, seed, startDevDatabase } from '@talent/db';
 
 /** One command: database, server and screens. Stops all three together. */
 const name = process.env.TALENT_DB ?? 'talent';
 const db = await startDevDatabase(name);
 // Browser tests start from a clean firm every time.
-await migrate(db.owner, { reset: process.env.TALENT_FRESH === '1' });
+const old = await outOfDate(db.owner);
+if (old) console.log('The tables have changed since last time, so the made-up firm starts over.');
+await migrate(db.owner, { reset: old || process.env.TALENT_FRESH === '1' });
 const c = new pg.Client({ connectionString: db.owner });
 await c.connect();
 const { rows } = await c.query('select exists (select 1 from person) as there');
 await c.end();
-if (!rows[0].there) { console.log('Building the made-up firm. This happens once.'); await seed(db.owner); }
+if (!rows[0].there) { console.log('Building the made-up firm. This takes a few seconds.'); await seed(db.owner); }
 
 const root = new URL('..', import.meta.url).pathname;
 const kids: ChildProcess[] = [

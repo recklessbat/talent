@@ -191,6 +191,7 @@ describe('the service and the database agree', () => {
 
 describe('ratings', () => {
   const set = (actor: number, purpose: Purpose, year = 2026) => as(app, { actor, purpose }, (sql) => sql("update rating set what = 'Achiever', rater_id = $1 where person_id = $2 and year = $3 and round = 'final' returning person_id", [actor, id.amanda, year]));
+  beforeAll(() => owner.query("update rating set state = 'closed' where year = 2026 and round = 'final'"));
   it('after HR closes them, change only inside the review, by the direct manager, and tell the leader above and HR', async () => {
     expect(await set(id.david, 'calibrate')).toHaveLength(0);
     expect(await set(id.priya, 'review')).toHaveLength(0);
@@ -198,7 +199,7 @@ describe('ratings', () => {
     const told = (await owner.query("select person_id from notice where about_id = $1 and says like 'A rating changed%'", [id.amanda])).rows.map((r) => r.person_id);
     expect(told).toContain(id.priya);
     expect(told).toContain(id.grace);
-    const [event] = (await owner.query("select * from audit_event where action = 'rating.update' and subject_id = $1", [id.amanda])).rows;
+    const [event] = (await owner.query("select * from audit_event where action = 'rating.update' and subject_id = $1 and actor_id is not null", [id.amanda])).rows;
     expect(event).toMatchObject({ actor_id: id.david, purpose: 'review', before: { what: 'Standout' }, after: { what: 'Achiever' } });
   });
   it('never change once the year is locked', async () => expect(await set(id.david, 'review', 2025)).toHaveLength(0));

@@ -11,7 +11,18 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!r.ok) throw new Problem(r.status, body.says ?? 'The server did not answer. Try again in a moment.');
   return body as T;
 }
-export const send = <T,>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST') => call<T>(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+export const send = <T,>(path: string, body?: unknown, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'POST') => call<T>(path, { method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+
+/** Runs one action at a time and keeps its problem where the person can see it. */
+export function useAct() {
+  const [busy, setBusy] = useState(false);
+  const [trouble, setTrouble] = useState<string>();
+  const act = useCallback(async <T,>(work: () => Promise<T>): Promise<T | undefined> => {
+    setBusy(true); setTrouble(undefined);
+    try { return await work(); } catch (e) { setTrouble(e instanceof Problem ? e.message : 'That did not work. Try again.'); return undefined; } finally { setBusy(false); }
+  }, []);
+  return { act, busy, trouble, clear: () => setTrouble(undefined) };
+}
 
 export interface Loaded<T> { data: T | undefined; problem: Problem | undefined; reload: () => void; put: (next: T) => void }
 export function useGet<T>(path: string): Loaded<T> {
