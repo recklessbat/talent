@@ -47,3 +47,14 @@ export interface MyGoals { year: number; goals: GoalView[]; manager: string | nu
 export interface TeamGoals { year: number; thisYear: number; nextOpen: boolean; rows: (RosterRow & { goals: { id: number; text: string; status: GoalStatus; source: GoalSource }[]; latest: { on: string; by: string; text: string } | null; plan: 'Sent to you' | 'Agreed' | null })[]; total: number; page: number; size: number; sum: { all: number; behind: number; met: number }; scopes: Scope[]; scope: Scope }
 export interface NextYear { year: number; kept: GoalView[]; ideas: { key: string; text: string; category: string; because: string; objective?: number; source?: 'firm' | 'organization' }[]; plan: Plan | null; manager: string | null }
 export interface CascadePage { year: number; unit: string; start: { id: number; text: string; category: string; from: string }[]; teams: { id: number; name: string; unit: string; total: number }[]; sent: { id: number; text: string; category: string; people: number; teams: string[] }[] }
+
+// ---------- Feedback ----------
+export type Relationship = 'colleague' | 'partner' | 'client team';
+export interface FeedbackItem { id: number; on: string; text: string; from: string; about: string; relationship: Relationship; visibility: 'employee' | 'manager' | 'both'; strengths: string[]; development: string[] }
+export interface FeedbackAsk { id: number; from: string; about: { id: number; name: string }; prompt: string; goal: string | null; on: string; self: boolean }
+export interface MyFeedback { year: number; received: FeedbackItem[]; given: FeedbackItem[]; asks: FeedbackAsk[]; sent: { id: number; to: string; about: string; status: 'asked' | 'answered' | 'declined'; on: string }[]; scopes: Scope[]; leads: boolean }
+export interface Term { id: number; label: string; meaning: string | null; section: 'What' | 'How' }
+export interface FeedbackAbout { person: { id: number; name: string; job: string; unit: string }; terms: Term[]; picks: number; ask: FeedbackAsk | null }
+export interface AskAbout { people: { id: number; name: string }[]; suggested: { id: number; name: string; why: string }[]; goals: { id: number; text: string }[]; self: boolean }
+export interface TeamFeedback { year: number; rows: (RosterRow & { colleague: number; partner: number; client: number; last: string | null })[]; total: number; page: number; size: number; thin: number; scopes: Scope[]; scope: Scope }
+export interface UpwardPage { mine: UpwardYear[]; leaders: { id: number; name: string; job: string; now: number | null; before: number | null }[]; year: number; scopes: Scope[] }

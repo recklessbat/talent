@@ -4,14 +4,15 @@ import { advance, blockers, checkSeason, close, dueOn, forCountry, LEVELS, opens
 import { as, NotAllowed, Policy, STORY, type Sql } from '@talent/db';
 import { readFileSync } from 'node:fs';
 import { FROM, like, Missing, pickScope, ROW, Says, scopesOf, type Ctx } from './ctx.ts';
+import { feedback, upwardFor } from './feedback.ts';
 import { goals } from './goals.ts';
 import { notes, notesOn } from './notes.ts';
-import { SORTS, type Home, type LensLink, type Me, type Need, type Persona, type Process, type Profile, type Roster, type RosterRow, type SeasonAdmin, type SeasonView, type Shell, type UpwardYear } from './contract.ts';
+import { SORTS, type Home, type LensLink, type Me, type Need, type Persona, type Process, type Profile, type Roster, type RosterRow, type SeasonAdmin, type SeasonView, type Shell } from './contract.ts';
 
 const processes = (JSON.parse(readFileSync(new URL('../../../config/seasons.json', import.meta.url), 'utf8')) as { processes: { number: string; name: string; season: string; phase: string; lens: string }[] }).processes;
 
 /** Lenses that open. The rest show where they will be. */
-const BUILT = new Set(['Goals']);
+const BUILT = new Set(['Goals', 'Feedback']);
 
 export interface Options {
   pool: pg.Pool;
@@ -60,6 +61,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   };
   notes(app, ctx);
   goals(app, ctx);
+  feedback(app, ctx);
 
   // ---------- Seasons ----------
   interface Row { id: string; year: number; country: string | null; state: SeasonState; version: number; config: SeasonConfig }
@@ -101,6 +103,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     lenses.push(cycle('Goals'), cycle('Feedback'));
     if (leads || hr) lenses.push(cycle('Calibrate'), cycle('Promote'));
     lenses.push(cycle('Evaluate'));
+    if (hr) lenses.push({ name: 'Notes', path: '/notes', state: 'always' });
     if (hr || who.roles.includes('admin')) lenses.push({ name: 'Seasons', path: '/seasons', state: 'always' });
     return { me: who, lenses, year, today: today() };
   }));
@@ -114,6 +117,8 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
       const [r] = await sql<{ left: number; all: number }>("select count(*)::int as all, count(*) filter (where not exists (select 1 from review r where r.person_id = v.person_id and r.year = $1 and r.kind = 'manager' and r.submitted_on is not null))::int as left from coverage v where v.viewer_id = app.actor() and v.direct", [writing.year]);
       if (r!.left) needs.push({ title: 'Year-end reviews', detail: `${r!.all - r!.left} of ${r!.all} are written.`, due: writing.due, action: 'See your team', path: '/explore?scope=directs' });
     }
+    const [ask] = await sql<{ n: number; id: number; about: number; name: string; by: string; self: boolean }>("select count(*) over ()::int as n, r.id, r.about_id as about, b.name, a.name as by, r.asked_by = r.about_id as self from feedback_request r join person a on a.id = r.asked_by join person b on b.id = r.about_id where r.to_id = $1 and r.status = 'asked' order by r.on_date, r.id limit 1", [me]);
+    if (ask) needs.push({ title: ask.n === 1 ? 'A request for feedback' : `${ask.n} requests for feedback`, detail: `${ask.by} asked for your view of ${ask.self ? 'their work' : ask.name}${ask.n > 1 ? `, and ${ask.n - 1} more` : ''}.`, due: null, action: ask.n === 1 ? 'Give feedback' : 'See requests', path: ask.n === 1 ? `/feedback/give?about=${ask.about}&ask=${ask.id}` : '/feedback' });
     const [asked] = await sql<{ n: number; name: string }>("select count(*)::int as n, min(p.name) as name from sponsorship s join promotion_case c on c.id = s.case_id join person p on p.id = c.person_id where s.sponsor_id = $1 and s.answer = 'asked'", [me]);
     if (asked?.n) needs.push({ title: asked.n === 1 ? 'A sponsor request' : `${asked.n} sponsor requests`, detail: asked.n === 1 ? `You were asked to sponsor ${asked.name}.` : `You were asked to sponsor ${asked.name} and ${asked.n - 1} more.`, due: null, action: 'Coming with Promote', path: '' });
     if (who.roles.includes('hr')) {
@@ -170,14 +175,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     if (may('feedback.read', { visibility: 'both' })) out.themes = await sql('select l.label as term, t.kind, count(*)::int as n from feedback f join feedback_term t on t.feedback_id = f.id join list_term l on l.id = t.term_id where f.subject_id = $1 group by 1, 2 order by 3 desc, 1 limit 8', [id]);
     if (may('goal.read')) out.threads = await sql('select l.label as term, t.status, t.opened_year as opened, t.closed_year as closed, t.reopened_year as reopened from thread t join list_term l on l.id = t.term_id where t.person_id = $1 order by t.opened_year desc, 1', [id]);
     if (may('pay.read')) out.pay = await sql('select year, base, bonus, currency from pay where person_id = $1 order by year desc limit 5', [id]);
-    if (person.directs && may('upward.read', { campaignClosed: true, enoughResponses: true })) {
-      const scores = await sql<{ year: number; shown: boolean; area: string; average: number | null; answered: number | null; asked: number | null }>('select * from app.upward($1)', [id]);
-      const themes = await sql<{ year: number; kind: string; label: string }>('select * from app.upward_themes($1)', [id]);
-      out.upward = [...new Set(scores.map((s) => s.year))].map((year): UpwardYear => {
-        const mine = scores.filter((s) => s.year === year), say = (k: string) => themes.filter((t) => t.year === year && t.kind === k).map((t) => t.label);
-        return { year, shown: mine[0]!.shown, answered: mine[0]!.answered, asked: mine[0]!.asked, scores: mine[0]!.shown ? mine.map(({ area, average }) => ({ area, average })) : [], strengths: say('strength'), development: say('development') };
-      });
-    }
+    if (person.directs && may('upward.read', { campaignClosed: true, enoughResponses: true })) out.upward = await upwardFor(sql, id);
     out.notes = await notesOn(sql, id, at.relations.includes('hr'));
     return out;
   }));

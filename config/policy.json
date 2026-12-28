@@ -921,5 +921,29 @@
     "effect": "allow",
     "owner": "HR policy",
     "from": "2026-01-01"
+  },
+  {
+    "id": "request-own",
+    "says": "People can ask for feedback about themselves.",
+    "layer": "feature",
+    "action": "feedback.request",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "request-coverage",
+    "says": "Leaders can ask for feedback about people they lead.",
+    "layer": "feature",
+    "action": "feedback.request",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
   }
 ]

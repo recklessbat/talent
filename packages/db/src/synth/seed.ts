@@ -268,6 +268,12 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
     await note(id(STORY.kofi), grace, 'hr', '2026-11-20', 'Eligibility', null, HR_NOTES[0], '{}');
     await note(id(STORY.amanda), grace, 'hr', '2026-11-18', 'E360', null, HR_NOTES[1], '{}');
 
+    const request = db.table('feedback_request', { asked_by: 'int', about_id: 'int', to_id: 'int', prompt: 'text', on_date: 'date' });
+    await request(id(STORY.amanda), id(STORY.amanda), david, 'How did the client session in September go from where you sat?', '2026-12-09');
+    await request(david, id(STORY.claire), id(STORY.helen), 'Anything on how the security reviews landed with your teams.', '2026-12-10');
+    await request(david, id(STORY.arjun), id(STORY.ravi), 'What should I know about his year?', '2026-12-10');
+    await request(id(STORY.mei), id(STORY.mei), id(STORY.amanda), 'One thing I could do differently when we launch together.', '2026-12-08');
+
     // ---------- Upward feedback ----------
     for (const [i, [area, says]] of QUESTIONS.entries()) await c.query('insert into upward_question values ($1, 1, $2, $3, 2024, null)', [i + 1, area, says]);
     await c.query("insert into upward_campaign values (2024, '2024-10-31'), (2025, '2025-10-31'), (2026, '2026-10-31')");

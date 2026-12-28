@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router';
 import type { Persona, Shell } from '@talent/api/contract';
 import { shortDate, soon, useGet } from './api.ts';
 import { Explore } from './screens/Explore.tsx';
+import { FeedbackAsk, FeedbackGive, FeedbackMine, FeedbackTeam, FeedbackUpward, NotesPage } from './screens/Feedback.tsx';
 import { Gallery } from './screens/Gallery.tsx';
 import { GoalsMine, GoalsNext, GoalsTeam, GoalsTeams } from './screens/Goals.tsx';
 import { HomeScreen } from './screens/Home.tsx';
@@ -53,6 +54,12 @@ export function App() {
           <Route path="/goals/team" element={<GoalsTeam />} />
           <Route path="/goals/next" element={<GoalsNext />} />
           <Route path="/goals/teams" element={<GoalsTeams />} />
+          <Route path="/feedback" element={<FeedbackMine />} />
+          <Route path="/feedback/give" element={<FeedbackGive />} />
+          <Route path="/feedback/ask" element={<FeedbackAsk />} />
+          <Route path="/feedback/team" element={<FeedbackTeam />} />
+          <Route path="/feedback/upward" element={<FeedbackUpward />} />
+          <Route path="/notes" element={<NotesPage />} />
           <Route path="/people/:id" element={<Person />} />
           <Route path="/seasons" element={<Seasons shell={shell} />} />
           <Route path="/seasons/:id/edit" element={<EditSeason />} />

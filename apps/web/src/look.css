@@ -159,7 +159,7 @@ input.field, select.field { font-weight: 400; }
 .item { border-bottom: 1px solid var(--hair); padding: 20px 0; }
 .item > button.open { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px 14px; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; align-items: start; }
 .item .inside { padding: 18px 0 6px 34px; display: flex; flex-direction: column; gap: 20px; }
-@media (max-width: 600px) { .item .inside { padding-left: 0; } }
+@media (max-width: 600px) { .item .inside { padding-left: 0; } .item > button.open { grid-template-columns: 20px minmax(0, 1fr); } .item > button.open > span:last-child:not(:empty) { grid-column: 2; } }
 .chev { transition: transform 0.15s ease; margin-top: 5px; }
 [aria-expanded='true'] > .chev { transform: rotate(90deg); }
 .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; color: var(--muted); }

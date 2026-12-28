@@ -8,17 +8,11 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(`../../../config/
 
 const files = () => readdirSync(here).filter((f) => f.endsWith('.sql')).sort().map((name) => { const sql = readFileSync(new URL(name, here), 'utf8'); return { name, sql, sum: createHash('sha256').update(sql).digest('hex') }; });
 
-/** Whether the tables were made by an earlier version of these files. Before the first real release, the answer is to rebuild. */
-export async function outOfDate(ownerUrl: string): Promise<boolean> {
-  const c = new pg.Client({ connectionString: ownerUrl });
-  await c.connect();
-  try {
-    if (!(await c.query("select to_regclass('public.migration') as t")).rows[0].t) return false;
-    const had = await c.query('select * from migration');
-    return had.rows.some((m) => files().find((f) => f.name === m.name)?.sum !== m.sum);
-  } finally {
-    await c.end();
-  }
+/** One fingerprint of everything the made-up firm is built from: tables, configuration and the people themselves. */
+export function madeFrom(): string {
+  const h = createHash('sha256');
+  for (const dir of ['../migrations/', './synth/', '../../../config/']) for (const f of readdirSync(new URL(dir, import.meta.url)).sort()) h.update(f).update(readFileSync(new URL(dir + f, import.meta.url)));
+  return h.digest('hex');
 }
 
 export async function migrate(ownerUrl: string, { reset = false } = {}): Promise<string[]> {
