@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import { LEVELS, type Level } from '@talent/core';
 import type { Sql } from '@talent/db';
 import { FROM, ID, Missing, pickScope, ROW, Says, scopesOf, SHORT, body, type Ctx } from './ctx.ts';
-import { draft, factsFor, sampleWriter } from './drafts.ts';
 import type { ApprovePage, CaseFull, CasePage, CaseRow, Decision, DirectorsPage, Drafted, Knows, Need, Process, PromotePage, Scope, Shape, Sponsor, SponsorPage, Term } from './contract.ts';
 
 const LEADERS = (unit: string) => `(select string_agg(p.name, ' and ' order by p.name) from unit_leader l join person p on p.id = l.person_id where l.unit_id = ${unit} and upper_inf(l.during))`;
@@ -49,7 +48,7 @@ export async function approveNeed(sql: Sql, year: Process[], committee: boolean)
   return out;
 }
 
-export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, processes, year }: Ctx) {
+export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, processes, year, drafts }: Ctx) {
   const review = async (sql: Sql, me: number) => reviewOf(await processes(sql, me));
   const openYears = async (sql: Sql) => (await sql<{ y: number }>('select y::int from generate_series(app.this_year() + 1, app.this_year() + 3) y where app.radar_open(y::int) order by y', [])).map((r) => r.y);
   const PEOPLE = (scope: Scope) => `select v.person_id ${FROM(scope)}`;
@@ -114,7 +113,7 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
     const suggested = may && (await policy.decide({ ...seen(me, at.person, 'network.suggest', 'feature') }, sql)).effect === 'allow' ? await sql<CasePage['suggested'][number]>(`select id, name, level, why from (select distinct on (d.person_id) d.person_id as id, d.name, d.level, d.rank, x.why, x.n from (
         select gp.person_id as id, 'Named on a goal' as why, 1 as n from goal_partner gp join goal g on g.id = gp.goal_id where g.person_id = $1 and gp.person_id is not null
         union all select f.giver_id, 'Gave feedback', 2 from feedback f where f.subject_id = $1 and extract(year from f.given_on) >= $3) x join directory d on d.person_id = x.id
-      where d.person_id <> app.actor() and app.sponsor_problem($1, d.person_id) is null and not exists (select 1 from sponsorship s where s.case_id = $2 and s.sponsor_id = d.person_id) order by d.person_id, x.n) y order by n, rank desc, name limit 5`, [at.person, id, year() - 1]) : [];
+      where d.person_id <> app.actor() and app.sponsor_problem($1, d.person_id, $4) is null and not exists (select 1 from sponsorship s where s.case_id = $2 and s.sponsor_id = d.person_id) order by d.person_id, x.n) y order by n, rank desc, name limit 5`, [at.person, id, year() - 1, at.by]) : [];
     return { ...rest, canEdit: may && (c.form !== 'complete' || open.includes(c.year)), needed: await setting<number>(sql, 'confirmedSponsorsNeeded'), openYears: open, suggested };
   };
   app.get<{ Params: { id: string } }>('/api/promote/case/:id', (req) => run(req, 'promote', (sql, me) => casePage(sql, me, Number(req.params.id))));
@@ -142,7 +141,7 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
   }, 'case.nominate'));
   const KNOWS = { enum: ['client', 'partner', 'advisor or mentor', 'colleague', 'other'] };
   app.post<{ Params: { id: string }; Body: { person: number; knows: Knows } }>('/api/promote/case/:id/sponsors', body({ person: ID, knows: KNOWS }), (req) => change(req, Number(req.params.id), async (sql, c) => {
-    const [w] = await sql<{ why: string | null }>('select app.sponsor_problem($1, $2) as why', [c.person, req.body.person]);
+    const [w] = await sql<{ why: string | null }>('select app.sponsor_problem($1, $2, $3) as why', [c.person, req.body.person, c.by]);
     if (w!.why) throw new Says(w!.why);
     if (!(await sql('insert into sponsorship (case_id, sponsor_id, relationship) values ($1, $2, $3) on conflict do nothing returning case_id', [Number(req.params.id), req.body.person, req.body.knows])).length) throw new Says('They have already been asked');
   }));
@@ -150,14 +149,17 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
     if (!(await sql("update sponsorship set relationship = $3 where case_id = $1 and sponsor_id = $2 and answer = 'asked' returning case_id", [Number(req.params.id), Number(req.params.person), req.body.knows])).length) throw new Says('The sponsor has already answered');
   }));
   app.delete<{ Params: { id: string; person: string } }>('/api/promote/case/:id/sponsors/:person', (req) => change(req, Number(req.params.id), (sql) => sql('delete from sponsorship where case_id = $1 and sponsor_id = $2', [Number(req.params.id), Number(req.params.person)])));
-  app.get<{ Params: { id: string }; Querystring: { for?: string } }>('/api/promote/case/:id/draft', (req) => run(req, 'review_draft', async (sql, me): Promise<Drafted> => {
-    const c = await caseOf(sql, Number(req.params.id));
-    await policy.require(seen(me, c.person, 'case.write', 'feature'), sql);
-    await policy.require({ ...seen(me, c.person, 'case.draft', 'ai'), purpose: 'review_draft' }, sql);
-    const d = await draft(sampleWriter, req.query.for === 'next' ? 'next' : 'why', { name: c.name, first: c.name.split(' ')[0]!, to: c.to }, await factsFor(sql, c.person, year()));
+  app.get<{ Params: { id: string }; Querystring: { for?: string } }>('/api/promote/case/:id/draft', async (req): Promise<Drafted> => {
+    const section = req.query.for === 'next' ? 'next' : 'why';
+    const d = (await drafts(req, [section], async (sql, me) => {
+      const c = await caseOf(sql, Number(req.params.id));
+      await policy.require(seen(me, c.person, 'case.write', 'feature'), sql);
+      await policy.require({ ...seen(me, c.person, 'case.draft', 'ai'), purpose: 'review_draft' }, sql);
+      return { person: c.person, year: year(), who: { name: c.name, first: c.name.split(' ')[0]!, to: c.to } };
+    }))[section];
     if (!d) throw new Says('There is not enough evidence to draft from yet');
     return d;
-  }));
+  });
   app.post<{ Body: { people: number[]; year: number } }>('/api/promote/nominate', body({ people: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: ID }, year: { type: 'integer' } }), (req) => run(req, 'promote', async (sql, me) => {
     const { people, year: y } = req.body;
     if (!(await openYears(sql)).includes(y)) throw new Says(`Nominations for January ${y} are not open`);
@@ -192,6 +194,8 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
   app.post<{ Params: { id: string }; Body: { answer: 'confirmed' | 'declined'; knows: Knows; strengths: number[]; development: number[]; note?: string } }>('/api/promote/sponsor/:id', body({ answer: { enum: ['confirmed', 'declined'] }, knows: KNOWS, strengths: PICKS, development: PICKS, note: { type: 'string', maxLength: 1000 } }, ['answer', 'knows', 'strengths', 'development']), (req) => run(req, 'promote', async (sql, me) => {
     const b = req.body, s = await mineAsSponsor(sql, me, Number(req.params.id));
     if (s.final) throw new Says('This nomination is settled');
+    const c = await caseOf(sql, s.case), [w] = await sql<{ why: string | null }>('select app.sponsor_problem($1, $2, $3) as why', [c.person, me, c.by]);
+    if (w!.why) throw new Says(w!.why); // they may have become the manager since they were asked
     await sql('update sponsorship set answer = $3, relationship = $4, note = $5 where case_id = $1 and sponsor_id = $2', [s.case, me, b.answer, b.knows, b.note?.trim() || null]);
     await sql('delete from sponsorship_term where case_id = $1 and sponsor_id = $2', [s.case, me]);
     if (b.answer === 'confirmed') for (const [kind, ids] of [['strength', b.strengths], ['development', b.development]] as const) for (const t of ids) await sql('insert into sponsorship_term values ($1, $2, $3, $4)', [s.case, me, t, kind]);

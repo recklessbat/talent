@@ -32,7 +32,8 @@ One file each: `apps/api/src/<lens>.ts`, its types in `contract.ts`, its screens
 
 - Anything that needs more than one row to be right at once goes through a door: a database function such as `app.sign_ratings()` that checks who is asking again, then returns null or the reason it could not.
 - A handler throws `Says('…')` for a reason a person can act on. Everything hidden or missing is `Missing`, and looks the same.
-- Drafts come from a `DraftWriter` in `drafts.ts`. It gets facts, returns text and the facts it used, and a draft that used none is not shown. Until a model is connected, every draft is labeled a sample.
+- Drafts come from a `DraftWriter` in `drafts.ts`: Claude in `claude.ts` when there is a key, labeled samples when there is not. It gets facts, returns text and the facts it used, and a draft that used none is not shown. Never call a model inside a database transaction. Raise `PROMPT` when you change what Claude is told.
+- Tests never reach a real model. `apps/api/test/claude.ts` stands in for it.
 - Employees read reviews. A draft never names who gave feedback and never repeats a private note.
 
 ## Two locks on every record

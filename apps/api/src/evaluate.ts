@@ -2,10 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { RATINGS, type RatingValue } from '@talent/core';
 import type { Sql } from '@talent/db';
 import { FROM, like, Missing, pickScope, Says, scopesOf, body, type Ctx } from './ctx.ts';
-import { draft, factsFor, sampleWriter, type Section } from './drafts.ts';
 import { feedbackOn, upwardFor } from './feedback.ts';
 import { goalsFor } from './goals.ts';
-import type { DraftState, Drafted, EvaluateHome, EvaluateRow, Focus, Need, Process, Readout, ReviewPage, SelfPage, Written } from './contract.ts';
+import type { DraftState, EvaluateHome, EvaluateRow, Focus, Need, Process, Readout, ReviewPage, SelfPage, Written } from './contract.ts';
 
 const phase = (year: Process[], name: string) => year.find((p) => p.name === name)!;
 const focusOn = (sql: Sql, person: number) => sql<Focus>('select l.label as term, t.status, t.opened_year as opened, t.closed_year as closed, t.reopened_year as reopened from thread t join list_term l on l.id = t.term_id where t.person_id = $1 order by t.status = \'closed\', t.opened_year desc, 1', [person]);
@@ -29,7 +28,7 @@ export async function evaluateNeeds(sql: Sql, me: number, year: Process[], leads
   return out;
 }
 
-export function evaluate(app: FastifyInstance, { run, policy, whoAmI, processes, today }: Ctx) {
+export function evaluate(app: FastifyInstance, { run, policy, whoAmI, processes, today, drafts }: Ctx) {
   const now = async (sql: Sql, me: number) => { const p = await processes(sql, me); return { self: phase(p, 'Self-evaluations'), writing: phase(p, 'Review writing') }; };
 
   app.get<{ Querystring: Record<string, string> }>('/api/evaluate', (req) => run(req, 'browse', async (sql, me): Promise<EvaluateHome> => {
@@ -127,12 +126,11 @@ export function evaluate(app: FastifyInstance, { run, policy, whoAmI, processes,
     return reviewPage(sql, me, id);
   }));
   /** Drafts run in their own transaction and for their own purpose, so the database itself leaves out what a draft may not use. */
-  app.get<{ Params: { id: string }; Querystring: { for?: string } }>('/api/evaluate/review/:id/drafts', (req) => run(req, 'review_draft', async (sql, me): Promise<{ what?: Drafted | null; how?: Drafted | null; talk?: Drafted | null }> => {
+  app.get<{ Params: { id: string }; Querystring: { for?: string } }>('/api/evaluate/review/:id/drafts', (req) => drafts(req, req.query.for === 'talk' ? (['talk'] as const) : (['what', 'how'] as const), async (sql, me) => {
     const id = Number(req.params.id), { writing } = await now(sql, me);
     await policy.require({ actor: me, action: 'review.draft', subject: id, purpose: 'review_draft', layer: 'ai' }, sql);
-    const [p] = await sql<{ name: string }>('select name from person where id = $1', [id]), facts = await factsFor(sql, id, writing.year), who = { name: p!.name, first: p!.name.split(' ')[0]! };
-    const go = (s: Section) => draft(sampleWriter, s, who, facts);
-    return req.query.for === 'talk' ? { talk: await go('talk') } : { what: await go('what'), how: await go('how') };
+    const [p] = await sql<{ name: string }>('select name from person where id = $1', [id]);
+    return { person: id, year: writing.year, who: { name: p!.name, first: p!.name.split(' ')[0]! } };
   }));
   app.post<{ Params: { id: string } }>('/api/evaluate/review/:id/talked', (req) => run(req, 'browse', async (sql, me) => {
     const id = Number(req.params.id);

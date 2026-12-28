@@ -1,7 +1,8 @@
 import type { FastifyRequest } from 'fastify';
 import type { Purpose } from '@talent/core';
 import type { Policy, Sql } from '@talent/db';
-import type { Me, Process, Scope } from './contract.ts';
+import type { Drafted, Me, Process, Scope } from './contract.ts';
+import type { Section, Subject } from './drafts.ts';
 
 /** Nothing here for this person. Hidden and missing look the same. */
 export class Missing extends Error {}
@@ -16,6 +17,8 @@ export interface Ctx {
   run: <T>(req: FastifyRequest, purpose: Purpose, work: (sql: Sql, me: number) => Promise<T>) => Promise<T>;
   whoAmI: (sql: Sql, me: number) => Promise<Me>;
   setting: <T>(sql: Sql, key: string) => Promise<T>;
+  /** Writes drafts for a request: Claude when the server has a key, labeled samples when it does not. */
+  drafts: <S extends Section>(req: FastifyRequest, sections: readonly S[], gather: (sql: Sql, me: number) => Promise<{ person: number; year: number; who: Subject }>) => Promise<Record<S, Drafted | null>>;
   /** The nine processes as they stand for this person today. */
   processes: (sql: Sql, me: number) => Promise<Process[]>;
 }

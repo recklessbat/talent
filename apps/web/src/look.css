@@ -115,7 +115,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .draft { border: 1px solid var(--line); border-radius: 6px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
 .tag { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--teal); }
-.seen { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.seen { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; } .seen svg { flex: none; }
 .cmp { border-radius: 6px 6px 0 0; background: var(--ink); color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .cmp .btn { border-color: #fff; }
 
@@ -257,6 +257,7 @@ input.field, select.field { font-weight: 400; }
 /* Evaluate */
 .write { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px 72px; align-items: start; }
 @media (max-width: 960px) { .write { grid-template-columns: minmax(0, 1fr); } }
+.rating { min-width: 0; } .rating select { width: 210px; }
 .write textarea { width: 100%; min-height: 190px; line-height: 1.6; padding: 14px 16px; resize: vertical; field-sizing: content; }
 .write textarea:read-only { background: var(--wash); border-color: var(--line); }
 .pending { border: 1px solid var(--accent); border-radius: 4px; background: var(--soft); }

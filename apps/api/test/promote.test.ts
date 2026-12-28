@@ -66,6 +66,7 @@ describe('sponsors', () => {
   it('are senior enough, do not work for the nominee, and answer for themselves', async () => {
     const k = await caseOf(id.claire, 2028), add = (person: number) => call<CasePage>('david', `/api/promote/case/${k}/sponsors`, { person, knows: 'partner' });
     expect((await add(id.amanda)).body).toEqual({ says: 'A sponsor cannot be more junior than the nominee' });
+    expect((await add(id.david)).body).toEqual({ says: 'Whoever nominates someone cannot also sponsor them' });
     expect((await add(id.ines)).body.sponsors.map((s) => [s.name, s.answer])).toEqual([['Ines Duarte', 'asked']]);
     expect((await call<Home>('ines', '/api/home')).body.needs.map((n) => n.detail)).toContain('You were asked to sponsor Claire Beaumont.');
     const page = (await call<SponsorPage>('ines', `/api/promote/sponsor/${k}`)).body;

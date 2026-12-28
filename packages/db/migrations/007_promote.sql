@@ -40,9 +40,10 @@ begin
   insert into promotion_case (person_id, radar_year, next_level, nominated_by, outcome) values (wanted, wanted_year, up, app.actor(), 'on the radar')
     on conflict (person_id, radar_year) do update set outcome = 'on the radar', nominated_by = app.actor() where promotion_case.outcome = 'taken off' returning id into cid;
   if cid is null then return null; end if;
+  delete from sponsorship s where s.case_id = cid and app.sponsor_problem(wanted, s.sponsor_id, app.actor()) is not null; -- back on the radar, perhaps put forward by one of their old sponsors
   past := (select id from promotion_case where person_id = wanted and radar_year < wanted_year and outcome <> 'promoted' order by radar_year desc limit 1);
   insert into promotion_form (case_id, why, next_scope, status) select cid, coalesce(f.why, ''), coalesce(f.next_scope, ''), case when coalesce(f.why, '') = '' then 'not started' else 'draft' end from (select 1) one left join promotion_form f on f.case_id = past on conflict do nothing;
-  insert into sponsorship (case_id, sponsor_id, relationship) select cid, s.sponsor_id, s.relationship from sponsorship s join person p on p.id = s.sponsor_id and p.left_on is null where s.case_id = past and app.sponsor_problem(wanted, s.sponsor_id) is null on conflict do nothing;
+  insert into sponsorship (case_id, sponsor_id, relationship) select cid, s.sponsor_id, s.relationship from sponsorship s join person p on p.id = s.sponsor_id and p.left_on is null where s.case_id = past and app.sponsor_problem(wanted, s.sponsor_id, app.actor()) is null on conflict do nothing;
   return cid;
 end $$;
 

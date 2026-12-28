@@ -4,7 +4,9 @@ import { advance, blockers, checkSeason, close, dueOn, forCountry, LEVELS, opens
 import { as, NotAllowed, Policy, STORY, type Sql } from '@talent/db';
 import { readFileSync } from 'node:fs';
 import { calibrate, signNeed } from './calibrate.ts';
+import { PROMPT } from './claude.ts';
 import { FROM, like, Missing, pickScope, ROW, Says, scopesOf, type Ctx } from './ctx.ts';
+import { draftsFor, sampleWriter, type Drafting, type DraftWriter } from './drafts.ts';
 import { evaluate, evaluateNeeds } from './evaluate.ts';
 import { feedback, upwardFor } from './feedback.ts';
 import { goals } from './goals.ts';
@@ -24,9 +26,11 @@ export interface Options {
   today: () => string;
   /** Lists people to switch between. Development only. */
   personas?: boolean;
+  /** Writes drafts. Left out, every draft is a labeled sample. */
+  writer?: DraftWriter;
 }
 
-export async function buildApp({ pool, identify, today, personas = false }: Options): Promise<FastifyInstance> {
+export async function buildApp({ pool, identify, today, personas = false, writer = sampleWriter }: Options): Promise<FastifyInstance> {
   const app = Fastify({ logger: false, bodyLimit: 256 * 1024, ajv: { customOptions: { removeAdditional: false } } });
   const policy = new Policy(pool);
   await policy.load();
@@ -58,10 +62,12 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     return { ...p, roles: (await policy.standing(sql, null)).roles };
   };
 
+  const setting = async <T,>(sql: Sql, key: string) => (await sql<{ value: T }>('select value from setting where key = $1 and valid_from <= app.today() order by valid_from desc limit 1', [key]))[0]!.value;
   const ctx: Ctx = {
+    drafts: (req, sections, gather) => draftsFor((work) => run(req, 'review_draft', work), writer, PROMPT, sections, async (sql, me) => ({ ...(await gather(sql, me)), with_: await setting<Drafting>(sql, 'drafting') }), today()),
     processes: (sql, me) => yearFor(sql, me),
     policy, today, run, whoAmI, year: () => Number(today().slice(0, 4)),
-    setting: async <T,>(sql: Sql, key: string) => (await sql<{ value: T }>('select value from setting where key = $1 and valid_from <= app.today() order by valid_from desc limit 1', [key]))[0]!.value,
+    setting,
   };
   calibrate(app, ctx);
   notes(app, ctx);

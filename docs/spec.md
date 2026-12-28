@@ -260,7 +260,7 @@ Notes are private working memory for managers, leaders and HR. One list follows 
 1. A manager puts someone on the radar for a chosen year. The radar stays open most of the year and covers several years ahead. Sponsors and the form can follow later.
 2. Nobody drops out of sight. Each open radar year lists people considered before: on an earlier radar, then taken off, declined, not eligible or not promoted, with what happened. One click adds them to the new year, brings back their last form as a draft and asks their sponsors again.
 3. The manager completes a short promotion form: why this person and why now, and what comes at the next level. dita can draft both from the evidence.
-4. Every promotion needs three confirmed sponsors, and a switch adds more. The manager names them and how each one knows the nominee: client, partner, advisor or mentor, colleague, or other. A sponsor cannot be more junior than the nominee and cannot work for them.
+4. Every promotion needs three confirmed sponsors, and a switch adds more. The manager names them and how each one knows the nominee: client, partner, advisor or mentor, colleague, or other. A sponsor cannot be more junior than the nominee, cannot work for them, and cannot be the manager who nominates them and writes the form.
 5. Each sponsor confirms the relationship, picks up to three strengths and three development areas, and confirms or declines. No reason is asked for a decline. The manager, reviewing leaders and HR can see it, and the nominee cannot.
 6. The HR business partner marks each person eligible or not. The reason is optional and stays visible to HR only.
 7. Leaders review one radar year at a time. Numbers at the top show the share of people below VP, at VP, at Executive Director and at Managing Director, before and after, with this year’s nominations beside last year’s. There is no target share, no pay is shown, and the numbers can be hidden.
@@ -436,7 +436,7 @@ Oracle HCM remains the record of who works here and where. This application beco
 | Rating | What, How, rater, season, status | Hidden from the employee until close |
 | Review | What text, How text, author, evidence links, AI draft kept or edited | Self and manager versions |
 | Promotion case | Person, radar year, case, next-level scope, form status, eligibility, and each leader’s decision: approve, send back or decline | One for each radar year, kept with its outcome; eligibility reason is HR only |
-| Sponsorship | Promotion case, sponsor, relationship, strengths, development areas, answer | Never more junior than the nominee, never in their team |
+| Sponsorship | Promotion case, sponsor, relationship, strengths, development areas, answer | Never more junior than the nominee, never in their team, never their manager or whoever nominated them |
 | Successor | Position, person or external, horizon, needs, disclosed or not | Confidential by default |
 | Season | Phases, gates, dates, regional variants | Set by administrators |
 | Audit event | Actor, action, time, information shown | Cannot be edited |

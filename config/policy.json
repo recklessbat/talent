@@ -1102,5 +1102,17 @@
     "effect": "allow",
     "owner": "HR policy",
     "from": "2026-01-01"
+  },
+  {
+    "id": "draft-own",
+    "says": "A stored draft is read only by the person it was written for.",
+    "layer": "data",
+    "action": "draft.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
   }
 ]

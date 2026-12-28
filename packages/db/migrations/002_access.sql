@@ -239,13 +239,15 @@ begin
 end $$;
 create trigger tell after update on rating for each row execute function app.tell_rating();
 
--- A sponsor is never more junior than the nominee, and never works for them.
-create function app.sponsor_problem(nominee int, sponsor int) returns text language sql stable security definer set search_path = public, pg_temp as $$
+-- A sponsor is never more junior than the nominee, never works for them, and is never the manager who puts them forward and writes the form.
+create function app.sponsor_problem(nominee int, sponsor int, nominator int) returns text language sql stable security definer set search_path = public, pg_temp as $$
   select case when sponsor = nominee then 'Nobody can sponsor themselves'
+    when sponsor = nominator then 'Whoever nominates someone cannot also sponsor them'
+    when exists (select 1 from assignment where person_id = nominee and upper_inf(during) and manager_id = sponsor) then 'Their own manager cannot sponsor them'
     when exists (select 1 from hierarchy where leader_id = nominee and person_id = sponsor) then 'A sponsor cannot work for the nominee'
     when (select app.level_rank(s.level) < app.level_rank(n.level) from assignment s, assignment n where s.person_id = sponsor and upper_inf(s.during) and n.person_id = nominee and upper_inf(n.during)) then 'A sponsor cannot be more junior than the nominee' end $$;
 create function app.check_sponsor() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
-declare why text := app.sponsor_problem((select person_id from promotion_case where id = new.case_id), new.sponsor_id);
+declare why text := (select app.sponsor_problem(c.person_id, new.sponsor_id, c.nominated_by) from promotion_case c where c.id = new.case_id);
 begin
   if why is not null then raise exception '%', why; end if;
   return new;

@@ -2,16 +2,17 @@ import pg from 'pg';
 import { createPool, STORY, TODAY } from '@talent/db';
 import { ownDatabase } from '../../../test/own.ts';
 import { buildApp } from '../src/app.ts';
+import type { DraftWriter } from '../src/drafts.ts';
 
 type Who = keyof typeof STORY;
 /** A private firm with the server in front of it, for one test file. */
-export async function kit(name: string, today = TODAY) {
+export async function kit(name: string, today = TODAY, writer?: DraftWriter) {
   const url = await ownDatabase(name);
   const pool = createPool(url.app);
   const owner = new pg.Client({ connectionString: url.owner });
   await owner.connect();
   const clock = { today };
-  const app = await buildApp({ pool, today: () => clock.today, identify: (req) => (req.headers['x-person'] as string) ?? null });
+  const app = await buildApp({ ...(writer ? { writer } : {}), pool, today: () => clock.today, identify: (req) => (req.headers['x-person'] as string) ?? null });
   const rows = (await owner.query('select id, employee_no from person where employee_no = any($1)', [Object.values(STORY)])).rows;
   const id = Object.fromEntries(Object.entries(STORY).map(([k, no]) => [k, rows.find((r) => r.employee_no === no).id])) as Record<Who, number>;
   const numbers = new Map<number, string>();

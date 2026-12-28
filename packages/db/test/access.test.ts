@@ -158,6 +158,7 @@ describe('the service and the database agree', () => {
     { table: 'rating', action: 'rating.read', subject: 'person_id', key: "person_id || '/' || year || round", facts: "json_build_object('released', released_on is not null)", purpose: 'self_evaluation' },
     { table: "(select * from review where kind = 'manager') review", action: 'review.read', subject: 'person_id', key: 'id', facts: "json_build_object('submitted', submitted_on is not null, 'released', released_on is not null, 'author', author_id = $1)" },
     { table: "(select * from review where kind = 'self') review", action: 'self_review.read', subject: 'person_id', key: 'id', facts: "json_build_object('submitted', submitted_on is not null)" },
+    { table: 'ai_draft', action: 'draft.read', subject: 'person_id', key: 'id', facts: "json_build_object('author', for_id = $1)" },
     { table: 'rating_change', action: 'rating.read', subject: 'person_id', key: 'id', facts: "json_build_object('released', false)" },
     { table: 'pay', action: 'pay.read', subject: 'person_id', key: "person_id || '/' || year", purpose: 'e360' },
     { table: 'leave_period', action: 'leave.read', subject: 'person_id', key: 'person_id || during::text', purpose: 'e360' },
@@ -165,6 +166,8 @@ describe('the service and the database agree', () => {
     { table: 'sponsorship s join promotion_case c on c.id = s.case_id', action: 'sponsorship.read', subject: 'c.person_id', key: "s.case_id || '/' || s.sponsor_id", facts: "json_build_object('sponsor', s.sponsor_id = $1)" },
     { table: 'eligibility_reason e join promotion_case c on c.id = e.case_id', action: 'eligibility_reason.read', subject: 'c.person_id', key: 'e.case_id' },
   ];
+  // The made-up firm has no stored drafts, because no model has written any.
+  beforeAll(() => owner.query("insert into ai_draft (person_id, for_id, year, section, print, text, sources, model, made_on) select person_id, manager_id, 2026, 'what', 'test', 'Test', '{Test}', 'test', '2026-12-14' from directory where manager_id is not null"));
   it.each(kinds)('on $table ($action)', async (k) => {
     const purpose = k.purpose ?? 'browse';
     const actors = [id.david, id.priya, id.grace, id.anika, id.amanda, id.ravi, id.kofi, id.helen, id.ceo, id.admin];
@@ -276,6 +279,11 @@ describe('sponsors and the audit trail', () => {
     await expect(add(junior.id)).rejects.toThrow('more junior');
     await expect(add(under.id)).rejects.toThrow('work for the nominee');
     await expect(add(id.kofi)).rejects.toThrow('sponsor themselves');
+    await expect(add(id.ines)).rejects.toThrow('nominates someone cannot also sponsor'); // she nominated him
+    const other = await one<{ id: number }>('select id from promotion_case where person_id = $1 and radar_year = 2027', [id.amanda]);
+    await owner.query('update promotion_case set nominated_by = $2 where id = $1', [other.id, id.priya]);
+    await expect(owner.query("insert into sponsorship (case_id, sponsor_id, relationship) values ($1, $2, 'colleague')", [other.id, id.david])).rejects.toThrow('own manager cannot sponsor'); // a leader above nominated her
+    expect(await one("select count(*)::int as n from sponsorship s join promotion_case c on c.id = s.case_id join directory d on d.person_id = c.person_id where s.sponsor_id in (c.nominated_by, d.manager_id)")).toEqual({ n: 0 });
   });
   it('cannot be changed, even by the owner of the database', async () => {
     await expect(owner.query("update audit_event set action = 'x'")).rejects.toThrow('cannot be changed');

@@ -99,8 +99,8 @@ export interface ApprovePage {
   chain: { key: string; name: string; detail: string; state: 'waiting' | 'open' | 'done' }[]; done: { approve: number; 'send back': number; decline: number; on: string } | null;
 }
 export interface DirectorsPage { year: number; due: string; rows: { id: number; business: string; leader: string; people: number; today: number; last: number; moving: number; waiting: number }[]; signed: { by: string; on: string } | null; canSign: boolean }
-/** Text from the draft writer. While `sample` is true, no AI model wrote it. */
-export interface Drafted { text: string; sources: string[]; sample: boolean; missed?: Missed | null }
+/** Text from the draft writer. While `sample` is true, no AI model wrote it. `note` says why, when one should have. */
+export interface Drafted { text: string; sources: string[]; sample: boolean; note?: string; missed?: Missed | null }
 /** One thing a draft leaves out, and the sentence that would add it. */
 export interface Missed { says: string; add: string; source: string }
 

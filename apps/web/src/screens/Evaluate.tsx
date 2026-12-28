@@ -87,12 +87,12 @@ export function SelfEvaluation() {
 }
 
 /** One section of a review. A draft must be kept or edited before the review can go. */
-function Section({ title, value, state, onText, onKeep, draft, rating, off }: { title: string; value: string; state: DraftState; onText: (v: string) => void; onKeep: () => void; draft: Drafted | null | undefined; rating: ReactNode; off: boolean }) {
+function Section({ title, value, state, onText, onKeep, draft, rating, off, drafting }: { drafting: boolean; title: string; value: string; state: DraftState; onText: (v: string) => void; onKeep: () => void; draft: Drafted | null | undefined; rating: ReactNode; off: boolean }) {
   const [skip, setSkip] = useState(false);
   const waiting = state === 'AI draft' && !off;
-  return <section className="stack" style={{ gap: 12 }}><div className="row" style={{ justifyContent: 'space-between', gap: '10px 20px' }}><h2>{title}</h2><div style={{ width: 210 }}>{rating}</div></div>
-    <div className={waiting ? 'pending' : ''}>{waiting && <div className="row" style={{ justifyContent: 'space-between', gap: 12, padding: '8px 10px 8px 16px' }}><span><b>Sample draft.</b> Keep it, or click in and edit it.</span><button type="button" className="btn" style={{ minHeight: 38, padding: '0 16px' }} onClick={onKeep}>Keep it<span className="sr"> for {title}</span></button></div>}<textarea className="field" aria-label={title} maxLength={8000} readOnly={off} value={value} onChange={(e) => onText(e.target.value)} /></div>
-    {!off && draft && state !== 'written' && <Foot><p>{state === 'kept' ? 'Kept as drafted. ' : state === 'edited' ? 'Edited by you. ' : ''}From {draft.sources.join('; ')}</p></Foot>}
+  return <section className="stack" style={{ gap: 12 }}><div className="row" style={{ justifyContent: 'space-between', gap: '10px 20px' }}><h2>{title}</h2><div className="rating">{rating}</div></div>
+    <div className={waiting ? 'pending' : ''}><span role="status" className="sr">{drafting ? `Drafting ${title}` : waiting ? `A draft of ${title} is ready` : ''}</span>{waiting && <div className="row" style={{ justifyContent: 'space-between', gap: 12, padding: '8px 10px 8px 16px' }}><span><b>{draft && !draft.sample ? 'AI draft.' : 'Sample draft.'}</b> {draft?.note && `${draft.note} `}Keep it, or click in and edit it.</span><button type="button" className="btn" style={{ minHeight: 38, padding: '0 16px' }} onClick={onKeep}>Keep it<span className="sr"> for {title}</span></button></div>}<textarea className="field" aria-label={title} maxLength={8000} readOnly={off} placeholder={drafting ? 'Drafting from the evidence. You can start typing instead.' : undefined} value={value} onChange={(e) => onText(e.target.value)} /></div>
+    {!off && draft && state !== 'written' && <Foot><p>{draft.sample ? '' : 'Drafted by Claude. '}{state === 'kept' ? 'Kept as drafted. ' : state === 'edited' ? 'Edited by you. ' : ''}From {draft.sources.join('; ')}</p></Foot>}
     {!off && !skip && draft?.missed && !value.includes(draft.missed.add) && <Suggestion says={`${draft.missed.says}.`} sources={[{ what: draft.missed.source }]} onUse={() => onText(`${value.trim()} ${draft.missed!.add}`.trim())} onDismiss={() => setSkip(true)} />}
   </section>;
 }
@@ -102,9 +102,11 @@ function ReviewOf({ id }: { id: string }) {
   const { data, problem, reload, put } = useGet<ReviewPage>(`/api/evaluate/review/${id}`);
   useTitle(data ? `Review, ${data.person.name}` : 'Review');
   const [text, setText] = useState({ what: '', how: '' }), [state, setState] = useState<{ what: DraftState; how: DraftState }>({ what: 'written', how: 'written' });
-  const [drafts, setDrafts] = useState<{ what?: Drafted | null; how?: Drafted | null }>(), [talk, setTalk] = useState<Drafted | null>(), [asking, setAsking] = useState(false), [saved, setSaved] = useState('');
+  const [drafts, setDrafts] = useState<{ what?: Drafted | null; how?: Drafted | null }>(), [talk, setTalk] = useState<Drafted | null>(), [asking, setAsking] = useState(false), [saved, setSaved] = useState(''), [drafting, setDrafting] = useState(false);
   const { act, busy, trouble } = useAct();
-  const ready = useRef(false), touched = useRef(false), nav = useNavigate();
+  // The review has gone by now, so nobody waits for these, and a failure here is not a failure to submit.
+  const getTalk = () => { void send<{ talk: Drafted | null }>(`/api/evaluate/review/${id}/drafts?for=talk`, undefined, 'GET').then((d) => setTalk(d.talk)).catch(() => {}); };
+  const ready = useRef(false), touched = useRef(false), typed = useRef({ what: false, how: false }), nav = useNavigate();
   const off = !data?.canWrite || Boolean(data.review?.submitted);
   useEffect(() => {
     if (!data || ready.current) return;
@@ -112,21 +114,22 @@ function ReviewOf({ id }: { id: string }) {
     const r = data.review;
     if (r) { setText({ what: r.what, how: r.how }); setState({ what: r.whatDraft, how: r.howDraft }); }
     if (!data.canWrite) return;
-    if (r?.submitted) { void send<{ talk: Drafted | null }>(`/api/evaluate/review/${id}/drafts?for=talk`, undefined, 'GET').then((d) => setTalk(d.talk)).catch(() => {}); return; }
+    if (r?.submitted) { getTalk(); return; }
     // An empty box opens with a draft. Nothing is saved until the manager keeps it or types.
-    void send<{ what: Drafted | null; how: Drafted | null }>(`/api/evaluate/review/${id}/drafts`, undefined, 'GET').then((d) => { setDrafts(d); for (const k of ['what', 'how'] as const) if (!r?.[k] && d[k]) { setText((t) => ({ ...t, [k]: d[k]!.text })); setState((s) => ({ ...s, [k]: 'AI draft' })); } }).catch(() => {});
+    setDrafting(true);
+    void send<{ what: Drafted | null; how: Drafted | null }>(`/api/evaluate/review/${id}/drafts`, undefined, 'GET').then((d) => { setDrafts(d); for (const k of ['what', 'how'] as const) if (!r?.[k] && d[k] && !typed.current[k]) { setText((t) => ({ ...t, [k]: d[k]!.text })); setState((s) => ({ ...s, [k]: 'AI draft' })); } }).catch(() => {}).finally(() => setDrafting(false));
   }, [data]);
   const body = { what: text.what, how: text.how, whatDraft: state.what, howDraft: state.how };
   useEffect(() => { if (!touched.current || off) return; setSaved('Saving'); const t = setTimeout(() => void act(async () => { put(await send<ReviewPage>(`/api/evaluate/review/${id}`, body, 'PUT')); setSaved('Saved'); }), 700); return () => clearTimeout(t); }, [text, state]);
   if (problem) return <Trouble problem={problem} again={reload} />;
   if (!data) return <Loading lines={9} />;
   const { person: p } = data, n = first(p.name), done = data.team.filter((t) => t.done).length, next = data.team.find((t) => !t.done && t.id !== p.id);
-  const edit = (k: 'what' | 'how') => (v: string) => { touched.current = true; setText((t) => ({ ...t, [k]: v })); setState((s) => ({ ...s, [k]: drafts?.[k] ? 'edited' : 'written' })); };
+  const edit = (k: 'what' | 'how') => (v: string) => { touched.current = true; typed.current[k] = true; setText((t) => ({ ...t, [k]: v })); setState((s) => ({ ...s, [k]: s[k] === 'written' ? 'written' : 'edited' })); };
   const keep = (k: 'what' | 'how') => () => { touched.current = true; setState((s) => ({ ...s, [k]: 'kept' })); };
   const why = state.what === 'AI draft' || state.how === 'AI draft' ? 'Read the drafts first. Keep each one, or edit it.' : !text.what.trim() || !text.how.trim() ? 'What and How both need a few words.' : !data.what || !data.how ? 'Pick a What and a How.' : '';
   const rate = (k: 'what' | 'how') => (v: RatingValue) => act(async () => put(await send<ReviewPage>(`/api/evaluate/review/${id}/rate`, { [k]: v })));
-  const submit = () => act(async () => { touched.current = false; put(await send<ReviewPage>(`/api/evaluate/review/${id}`, { ...body, submit: true }, 'PUT')); setAsking(false); setSaved(''); const d = await send<{ talk: Drafted | null }>(`/api/evaluate/review/${id}/drafts?for=talk`, undefined, 'GET'); setTalk(d.talk); window.scrollTo(0, 0); });
-  const rating = (k: 'what' | 'how') => data.canRate && !data.review?.submitted ? <PickRating label={`${k === 'what' ? 'What' : 'How'} for ${p.name}`} value={data[k]} onPick={(v) => void rate(k)(v)} /> : data[k] && <span className="row" style={{ gap: 8, justifyContent: 'flex-end' }}><Rate value={data[k]} /><span aria-hidden="true">{data[k]}</span></span>;
+  const submit = () => act(async () => { touched.current = false; put(await send<ReviewPage>(`/api/evaluate/review/${id}`, { ...body, submit: true }, 'PUT')); setAsking(false); setSaved(''); window.scrollTo(0, 0); getTalk(); });
+  const rating = (k: 'what' | 'how') => data.canRate && !data.review?.submitted ? <PickRating label={`${k === 'what' ? 'What' : 'How'} for ${p.name}`} value={data[k]} onPick={(v) => void rate(k)(v)} /> : data[k] && <span className="row" style={{ gap: 8 }}><Rate value={data[k]} /><span aria-hidden="true">{data[k]}</span></span>;
   const met = data.goals.filter((g) => g.status === 'Met').length, terms = (k: 'strengths' | 'development') => { const m = new Map<string, number>(); for (const f of data.feedback) for (const t of f[k]) m.set(t, (m.get(t) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t.toLowerCase()).join(', '); };
   const since = data.focus.filter((f) => f.closed === data.year || f.reopened === data.year || f.status === 'open');
   const tabs: [string, ReactNode][] = [
@@ -144,9 +147,9 @@ function ReviewOf({ id }: { id: string }) {
       <div className="write"><Tabs label="Evidence" of={tabs} />
         <div className="stack" style={{ gap: 34 }}>
           {data.review?.submitted && <div className="card quiet rise" role="status"><p><b>Submitted on {longDate(data.review.submitted)}.</b> {n} sees it after HR locks the year and you have talked.</p><div className="row" style={{ gap: 20 }}>{next && data.canWrite && <Link className="btn" to={`/evaluate/${next.id}`}>Next, {next.name}</Link>}{data.canWrite && <button type="button" className="link" onClick={() => act(async () => { put(await send<ReviewPage>(`/api/evaluate/review/${id}`, { what: data.review!.what, how: data.review!.how, whatDraft: data.review!.whatDraft, howDraft: data.review!.howDraft }, 'PUT')); })}>Change it</button>}</div></div>}
-          {data.review?.submitted && talk && <section className="stack" style={{ gap: 12 }}><h2>For your conversation</h2><ul className="lines">{talk.text.split('\n').map((l) => <li key={l}>{l}</li>)}</ul><Foot><p>Sample points, from {talk.sources.join('; ')}</p></Foot></section>}
+          {data.review?.submitted && talk && <section className="stack" style={{ gap: 12 }}><h2>For your conversation</h2><ul className="lines">{talk.text.split('\n').map((l) => <li key={l}>{l}</li>)}</ul><Foot><p>{talk.sample ? 'Sample points' : 'Points by Claude'}, from {talk.sources.join('; ')}</p></Foot></section>}
           {!data.canWrite && !data.review && <p className="muted">This review is not submitted yet.</p>}
-          {(data.canWrite || data.review) && (['what', 'how'] as const).map((k) => <Section key={k} title={k === 'what' ? `What ${n} delivered` : `How ${n} delivered it`} value={text[k]} state={state[k]} onText={edit(k)} onKeep={keep(k)} draft={drafts?.[k]} rating={rating(k)} off={off} />)}
+          {(data.canWrite || data.review) && (['what', 'how'] as const).map((k) => <Section key={k} drafting={drafting && !text[k]} title={k === 'what' ? `What ${n} delivered` : `How ${n} delivered it`} value={text[k]} state={state[k]} onText={edit(k)} onKeep={keep(k)} draft={drafts?.[k]} rating={rating(k)} off={off} />)}
           {trouble && !asking && <p role="alert" className="bad">{trouble}</p>}
           {!off && <><SeenBy>{n} reads this once you have talked. Leaders above you and HR read it once you submit.</SeenBy><div className="row" style={{ gap: 18 }}><button type="button" className="btn solid" aria-disabled={Boolean(why)} onClick={() => !why && setAsking(true)}>Submit review</button><span className="muted" role="status">{why || saved}</span></div></>}
         </div></div>
