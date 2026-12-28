@@ -1,0 +1,1 @@
+{ "name": "@talent/web", "version": "0.1.0", "private": true, "type": "module", "dependencies": { "@talent/core": "*", "@talent/api": "*", "@fontsource-variable/inter": "^6.0.1", "@fontsource-variable/source-serif-4": "^6.0.1", "react": "^19.3.1", "react-dom": "^19.3.1", "react-router": "^8.5.5" } }

@@ -1,23 +1,39 @@
 # Talent
 
-A clickable prototype of a talent application: goals, feedback, ratings, promotions and reviews in one place, with a person's whole story on one page.
+A talent application for a very large firm: goals, feedback, ratings, promotions and reviews in one place, where every decision can be traced to the evidence behind it.
 
-**Open it:** https://recklessbat.github.io/talent/
+This is early. The foundation is here, and the first lenses come next. Everyone in it is made up.
 
-It is a design prototype with made-up people and sample data. Nothing you type is sent anywhere, and refreshing the page starts it over.
+- **See the design:** [the clickable prototype](https://recklessbat.github.io/talent/)
+- **Read what it does:** [docs/spec.md](docs/spec.md)
 
-## Where to start
+## Run it
 
-| Screen | What to try |
+You need Node 22.18 or later. Nothing else: the database runs inside the project folder.
+
+```sh
+npm install
+npm start
+```
+
+The first start builds a made-up firm of 5,000 people, then opens at http://localhost:5173. Use the menu at the top right to see it as someone else.
+
+| Command | What it does |
 | --- | --- |
-| [Home](https://recklessbat.github.io/talent/) | Open anything that is waiting for you |
-| [Explore](https://recklessbat.github.io/talent/Main.dc.html) | Search in plain words, or select people to compare |
-| [E360](https://recklessbat.github.io/talent/Profile.dc.html) | Expand a card, or switch the timeline to Notes |
-| [Promote](https://recklessbat.github.io/talent/Promote.dc.html) | Select two candidates, then go to approvals |
-| [Evaluate](https://recklessbat.github.io/talent/Evaluate.dc.html) | Keep or edit the AI draft |
+| `npm start` | Database, server and screens together |
+| `npm run seed -- --people=50000` | Rebuilds the firm at another size |
+| `npm run check` | Types, tests and a production build |
+| `npm run test:e2e` | Clicks through it in a browser |
 
-Use the name at the top right to see it as a manager, an employee, the operating committee or HR.
+Set `DATABASE_URL` to use your own PostgreSQL 16 or later.
 
 ## What is in here
 
-`index.html` opens the prototype. Each screen also has its own file, `App.dc.html` holds the menu, and `support.js` runs the pages. There is nothing to install or build.
+| Folder | What it holds |
+| --- | --- |
+| `config/` | Access rules, seasons, settings and lists. Most changes start here |
+| `packages/core` | The access and season engines |
+| `packages/db` | Tables, the database's own access rules, the made-up firm |
+| `apps/api` | The server |
+| `apps/web` | The screens |
+| `prototype/` | The design reference |

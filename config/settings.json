@@ -1,0 +1,26 @@
+{
+  "upwardMinimumResponses": {
+    "value": 3,
+    "says": "Fewest answers before an upward score is shown. The database never goes below 3.",
+    "owner": "HR policy"
+  },
+  "confirmedSponsorsNeeded": {
+    "value": 3,
+    "says": "Confirmed sponsors every promotion needs.",
+    "owner": "Promotions team"
+  },
+  "targetSpread": {
+    "value": {
+      "Standout": 15,
+      "Achiever": 80,
+      "Needs Improvement": 5
+    },
+    "says": "Percent of people at each rating, held across larger groups only.",
+    "owner": "Performance team"
+  },
+  "maximumPicks": {
+    "value": 3,
+    "says": "Most strengths, and most development areas, on one piece of feedback.",
+    "owner": "Performance team"
+  }
+}

@@ -1,0 +1,570 @@
+{
+  "owner": "To be named",
+  "from": "2026-01-01",
+  "terms": [
+    {
+      "list": "strengths-and-development",
+      "label": "Delivers results",
+      "meaning": "Meets commitments on time and to standard",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Client outcomes",
+      "meaning": "Improves results or service for clients",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Stakeholder and client"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Commercial judgment",
+      "meaning": "Understands how the business makes money and acts on it",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Stakeholder and client"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Expertise",
+      "meaning": "Has deep, current knowledge of their field",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Analysis",
+      "meaning": "Uses data and sound reasoning to reach conclusions",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Problem solving",
+      "meaning": "Finds root causes and workable answers",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Prioritization",
+      "meaning": "Spends time on what matters most and plans ahead",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Quality",
+      "meaning": "Produces accurate, complete work",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Risk management",
+      "meaning": "Spots, reduces and closes risks in their work",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Simplification",
+      "meaning": "Improves processes and removes wasted effort",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Data and AI fluency",
+      "meaning": "Uses data and AI tools well and responsibly",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Innovation",
+      "meaning": "Turns new ideas into things people use",
+      "section": "What",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Collaboration",
+      "meaning": "Works well across teams and shares credit",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Stakeholder and client"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Communication",
+      "meaning": "Makes the message clear for the audience",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Stakeholder and client"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Listening",
+      "meaning": "Seeks out other views and acts on them",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Stakeholder and client"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Client focus",
+      "meaning": "Puts the client’s interest first",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Stakeholder and client"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Influence",
+      "meaning": "Brings others along without relying on authority",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Stakeholder and client"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Integrity",
+      "meaning": "Does the right thing, including when it is costly",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Speaking up",
+      "meaning": "Raises concerns and risks early",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Accountability",
+      "meaning": "Owns outcomes, including mistakes",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Adaptability",
+      "meaning": "Adjusts well when plans or conditions change",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Inclusion",
+      "meaning": "Treats people fairly and makes room for every voice",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Steadiness",
+      "meaning": "Stays clear and constructive under pressure",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Learning",
+      "meaning": "Seeks feedback and keeps building new skills",
+      "section": "How",
+      "scope": {
+        "audience": "everyone"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Direction",
+      "meaning": "Sets clear goals and explains why they matter",
+      "section": "How",
+      "scope": {
+        "audience": "people leaders"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Coaching",
+      "meaning": "Gives regular, useful feedback and guidance",
+      "section": "How",
+      "scope": {
+        "audience": "people leaders"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Developing people",
+      "meaning": "Creates opportunities that stretch and grow the team",
+      "section": "How",
+      "scope": {
+        "audience": "people leaders"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Building teams",
+      "meaning": "Hires, keeps and combines strong people",
+      "section": "How",
+      "scope": {
+        "audience": "people leaders"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Delegation",
+      "meaning": "Gives others real responsibility and support",
+      "section": "How",
+      "scope": {
+        "audience": "people leaders"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Leading change",
+      "meaning": "Helps the team understand and adopt new ways of working",
+      "section": "How",
+      "scope": {
+        "audience": "people leaders"
+      },
+      "category": "Leadership"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Deal execution",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Banking, markets and research"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Market insight",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Banking, markets and research"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Client origination",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Banking, markets and research"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Investment judgment",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Asset management"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Portfolio construction",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Asset management"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Fiduciary care",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Asset management"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Advice quality",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Wealth management"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Relationship growth",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Wealth management"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Financial planning",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Wealth management"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Customer service",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Retail banking"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Matching products to need",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Retail banking"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Credit judgment",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Retail banking"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Engineering craft",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Technology"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "System reliability",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Technology"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Secure design",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Technology"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Process control",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Operations"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Service delivery",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Operations"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Automation",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Operations"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Regulatory knowledge",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Finance, risk, legal and compliance"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Independent challenge",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Finance, risk, legal and compliance"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Reporting accuracy",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "Finance, risk, legal and compliance"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Policy judgment",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "HR and corporate functions"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Employee service",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "HR and corporate functions"
+      },
+      "category": "Technical"
+    },
+    {
+      "list": "strengths-and-development",
+      "label": "Workforce insight",
+      "meaning": null,
+      "section": "What",
+      "scope": {
+        "audience": "everyone",
+        "business": "HR and corporate functions"
+      },
+      "category": "Technical"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "lib": ["ES2024", "DOM", "DOM.Iterable"], "module": "NodeNext", "moduleResolution": "NodeNext",
+    "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": false, "noFallthroughCasesInSwitch": true,
+    "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, "allowImportingTsExtensions": true, "noEmit": true,
+    "resolveJsonModule": true, "skipLibCheck": true, "jsx": "react-jsx", "types": ["node", "vite/client"]
+  },
+  "include": ["packages", "apps", "scripts", "test", "e2e", "*.ts"],
+  "exclude": ["node_modules", "prototype", "**/dist"]
+}
