@@ -4,7 +4,7 @@ import type { Level, PhaseStatus, RatingValue, Role, SeasonConfig } from '@talen
 export interface Me { id: number; no: string; name: string; job: string; level: Level; city: string; roles: Role[]; directs: number; total: number }
 export interface Persona { no: string; name: string; says: string }
 
-export interface Process { number: string; name: string; lens: string; status: 'open' | 'done' | 'later'; opens: string; due: string; year: number }
+export interface Process { number: string; name: string; lens: string; status: 'open' | 'done' | 'later'; opens: string; due: string; year: number; /** When it opens again, once this year's is done. */ next?: string }
 export interface LensLink { name: string; path: string | null; state: 'open' | 'always' | 'later'; opens?: string }
 export interface Shell { me: Me; lenses: LensLink[]; year: Process[]; today: string }
 

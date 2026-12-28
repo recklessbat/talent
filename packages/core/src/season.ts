@@ -62,6 +62,8 @@ export function forCountry(config: SeasonConfig, country: string | null): Season
   };
 }
 
+/** A month and day that exists. 29 February does not, in most years. */
+const isDay = (md: string) => { const d = new Date(`2001-${md}T00:00:00Z`); return /^\d\d-\d\d$/.test(md) && !Number.isNaN(d.getTime()) && d.toISOString().slice(5, 10) === md; };
 export const day = (md: string, year: number, next = false) => `${next ? year + 1 : year}-${md}`;
 export const opensOn = (p: Phase, year: number) => day(p.opens, year, p.opensNextYear);
 export const dueOn = (p: Phase, year: number) => day(p.due, year, p.untilNextYear || p.opensNextYear);
@@ -146,9 +148,13 @@ export function checkSeason(config: SeasonConfig): string[] {
   const ids = config.phases.map((p) => p.id);
   if (new Set(ids).size !== ids.length) out.push(`${config.id}: a phase id is used twice`);
   if (config.kind === 'campaign' && config.phases.some((p) => p.gate)) out.push(`${config.id}: a campaign cannot have gates`);
-  for (const p of config.phases) {
-    if (!/^\d\d-\d\d$/.test(p.opens) || !/^\d\d-\d\d$/.test(p.due)) out.push(`${config.id}/${p.id}: dates are month-day`);
-    if (dueOn(p, 2000) < opensOn(p, 2000)) out.push(`${config.id}/${p.id}: is due before it opens`);
+  // Check the dates people in each country will actually get, not only the usual ones.
+  for (const country of [null, ...Object.keys(config.variants ?? {})]) {
+    for (const p of forCountry(config, country).phases) {
+      const where = country ? `${p.name} in ${country}` : p.name;
+      if (!isDay(p.opens) || !isDay(p.due)) out.push(`${where} needs a real month and day, such as 03-15`);
+      else if (dueOn(p, 2000) < opensOn(p, 2000)) out.push(`${where} is due before it opens`);
+    }
   }
   for (const [country, v] of Object.entries(config.variants ?? {})) {
     for (const id of [...Object.keys(v.phases ?? {}), ...(v.off ?? [])]) if (!ids.includes(id)) out.push(`${config.id}/${country}: no phase called ${id}`);

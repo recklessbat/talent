@@ -126,6 +126,28 @@ describe('the database holds the line on its own', () => {
   });
 });
 
+describe('coverage', () => {
+  it('ends the moment it is taken away, and starts the moment it is given', async () => {
+    const count = async () => (await see(id.anika, 'select count(*)::int as n from rating where person_id <> $1', [id.anika]))[0]!.n as number;
+    expect(await count()).toBeGreaterThan(0);
+    await owner.query("delete from role_grant where person_id = $1 and role = 'hr'", [id.anika]);
+    expect(await count()).toBe(0);
+    await owner.query("insert into role_grant values ($1, 'hr')", [id.anika]);
+    expect(await count()).toBeGreaterThan(0);
+    await owner.query("update hr_coverage set country = 'PL' where hr_id = $1", [id.anika]);
+    expect((await see(id.anika, 'select distinct d.country from rating r join directory d using (person_id) where person_id <> $1', [id.anika])).map((r) => r.country)).toEqual(['PL']);
+    await owner.query("update hr_coverage set country = 'IN' where hr_id = $1", [id.anika]);
+  });
+  it('is the viewer’s own business: nobody can list what someone else covers', async () => {
+    expect((await see(id.david, 'select count(*)::int as n from coverage where viewer_id <> $1', [id.david]))[0]!.n).toBe(0);
+    await expect(see(id.david, 'insert into coverage values ($1, $2, true, true, true)', [id.david, id.priya])).rejects.toThrow('permission denied');
+    await expect(see(id.david, 'select app.rebuild()')).rejects.toThrow('permission denied');
+  });
+  it('never includes the person themselves or anyone above them', async () => {
+    expect((await one<{ n: number }>('select count(*)::int as n from coverage v join hierarchy h on h.person_id = v.viewer_id and h.leader_id = v.person_id')).n).toBe(0);
+  });
+});
+
 describe('the service and the database agree', () => {
   /** For each record type: what the service needs to know about a row. */
   const kinds: { table: string; action: string; subject: string; key: string; facts?: string; purpose?: Purpose }[] = [

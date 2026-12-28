@@ -36,7 +36,7 @@ describe('menu and home', () => {
     const of = (n: string) => lenses.find((l) => l.name === n);
     expect(of('Evaluate')?.state).toBe('open');
     expect(of('Calibrate')).toMatchObject({ state: 'later', opens: 'April' });
-    expect(year.find((y) => y.name === 'Goal setting')).toMatchObject({ status: 'later', opens: '2027-01-04' });
+    expect(year.find((y) => y.name === 'Goal setting')).toMatchObject({ status: 'done', year: 2026, next: '2027-01-04' });
   });
   it('uses the local date for someone in Germany', async () => {
     const due = async (who: keyof typeof STORY) => (await call<Shell>(who, '/api/shell')).body.year.find((y) => y.name === 'Review writing')?.due;

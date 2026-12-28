@@ -21,6 +21,9 @@ describe('configuration', () => {
   it('catches a mistake before it loads', () => {
     expect(checkSeason({ ...yearEnd, variants: { DE: { off: ['final-ratings'] } } })).toHaveLength(1);
     expect(checkSeason({ ...yearEnd, variants: { DE: { phases: { nope: { due: '01-01' } } } } })).toHaveLength(1);
+    const german = (due: string) => checkSeason({ ...yearEnd, variants: { DE: { phases: { 'self-evaluation': { due } } } } });
+    expect(german('10-01')).toEqual(['Self-evaluation in DE is due before it opens']);
+    for (const wrong of ['13-01', '02-30', '5-1', 'soon']) expect(german(wrong), wrong).toEqual(['Self-evaluation in DE needs a real month and day, such as 03-15']);
   });
 });
 

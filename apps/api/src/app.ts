@@ -45,8 +45,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   };
 
   const whoAmI = async (sql: Sql, me: number): Promise<Me> => {
-    const [p] = await sql<Omit<Me, 'roles'>>(`select p.id, p.employee_no as no, p.name, a.job, a.level, a.city, count(*) filter (where h.depth = 1)::int as directs, count(h.person_id)::int as total
-      from person p join assignment a on a.person_id = p.id and upper_inf(a.during) left join hierarchy h on h.leader_id = p.id where p.id = $1 group by p.id, a.id`, [me]);
+    const [p] = await sql<Omit<Me, 'roles'>>('select person_id as id, no, name, job, level, city, directs, total from directory where person_id = $1', [me]);
     if (!p) throw new Missing();
     return { ...p, roles: (await policy.standing(sql, null)).roles };
   };
@@ -58,7 +57,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   const live = (s: Row) => { const config = forCountry(s.config, s.country); return { config, state: advance(config, s.state, s.year, today()) }; };
 
   const yearFor = async (sql: Sql, me: number): Promise<Process[]> => {
-    const [at] = await sql<{ country: string }>('select country from assignment where person_id = $1 and upper_inf(during)', [me]);
+    const [at] = await sql<{ country: string }>('select country from directory where person_id = $1', [me]);
     const all = await seasonRows(sql);
     return processes.map((p) => {
       const mine = [...new Set(all.map((s) => s.year))].map((y) => all.find((s) => s.id === p.season && s.year === y && s.country === at!.country) ?? all.find((s) => s.id === p.season && s.year === y && s.country === null)!)
@@ -68,7 +67,9 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
           const st = state.phases[p.phase];
           return { number: p.number, name: p.name, lens: p.lens, year: s.year, opens: opensOn(phase, s.year), due: dueOn(phase, s.year), status: st === 'open' ? 'open' : st === 'done' ? 'done' : 'later' } as Process;
         });
-      return mine.find((x) => x.status === 'open') ?? mine.find((x) => x.status === 'later' && x.opens >= today()) ?? mine.at(-1)!;
+      const next = mine.find((x) => x.status === 'later' && x.opens >= today());
+      const done = mine.filter((x) => x.status === 'done').at(-1);
+      return mine.find((x) => x.status === 'open') ?? (done && done.year === Number(today().slice(0, 4)) ? { ...done, ...(next ? { next: next.opens } : {}) } : next ?? done ?? mine.at(-1)!);
     });
   };
 
@@ -80,8 +81,8 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     const cycle = (name: string): LensLink => {
       const mine = year.filter((y) => y.lens === name);
       if (mine.some((y) => y.status === 'open')) return { name, path: null, state: 'open' };
-      const next = mine.filter((y) => y.status === 'later').sort((a, b) => a.opens.localeCompare(b.opens))[0];
-      return { name, path: null, state: 'later', ...(next ? { opens: month(next.opens) } : {}) };
+      const next = mine.map((y) => (y.status === 'later' ? y.opens : y.next)).filter((x) => x !== undefined).sort()[0];
+      return { name, path: null, state: 'later', ...(next ? { opens: month(next) } : {}) };
     };
     // A lens links only once it is built. Until then it shows where it will be.
     const lenses: LensLink[] = [{ name: 'Home', path: '/', state: 'always' }];
@@ -99,7 +100,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     const year = await yearFor(sql, me);
     const writing = year.find((y) => y.name === 'Review writing');
     if (who.directs && writing?.status === 'open') {
-      const [r] = await sql<{ left: number; all: number }>("select count(*)::int as all, count(*) filter (where not exists (select 1 from review r where r.person_id = d and r.year = $1 and r.kind = 'manager' and r.submitted_on is not null))::int as left from app.directs() d", [writing.year]);
+      const [r] = await sql<{ left: number; all: number }>("select count(*)::int as all, count(*) filter (where not exists (select 1 from review r where r.person_id = v.person_id and r.year = $1 and r.kind = 'manager' and r.submitted_on is not null))::int as left from coverage v where v.viewer_id = app.actor() and v.direct", [writing.year]);
       if (r!.left) needs.push({ title: 'Year-end reviews', detail: `${r!.all - r!.left} of ${r!.all} are written.`, due: writing.due, action: 'See your team', path: '/explore?scope=directs' });
     }
     const [asked] = await sql<{ n: number; name: string }>("select count(*)::int as n, min(p.name) as name from sponsorship s join promotion_case c on c.id = s.case_id join person p on p.id = c.person_id where s.sponsor_id = $1 and s.answer = 'asked'", [me]);
@@ -117,14 +118,9 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   }));
 
   // ---------- The roster ----------
-  const PEOPLE = `select p.id, p.employee_no as no, p.name, a.job, a.level, a.city, a.country::text, p.hired_on::text as hired, u.name as unit, up.name as parent, m.name as manager, a.manager_id as "managerId",
-      app.level_rank(a.level) as rank, a.unit_id
-    from person p join assignment a on a.person_id = p.id and upper_inf(a.during) join org_unit u on u.id = a.unit_id left join org_unit up on up.id = u.parent_id left join person m on m.id = a.manager_id`;
-  const DETAIL = (withRatings: boolean, from: string) => `select x.*, coalesce(s.on_::text, x.hired) as since, coalesce(s.event, 'hire') as "sinceWhy",
-      (select count(*)::int from hierarchy h where h.leader_id = x.id and h.depth = 1) as directs, (select count(*)::int from hierarchy h where h.leader_id = x.id) as total
-      ${withRatings ? ", (select coalesce(json_agg(json_build_object('year', r.year, 'what', r.what, 'how', r.how) order by r.year desc), '[]') from (select * from rating r where r.person_id = x.id and r.round = 'final' and r.state = 'locked' order by r.year desc limit 2) r) as ratings" : ''}
-    from ${from} x left join lateral (select lower(a.during) as on_, a.event from assignment a where a.person_id = x.id and a.event in ('promotion', 'hire') order by lower(a.during) desc limit 1) s on true`;
-  const SETS: Record<Scope, { set: string; relation: Relation }> = { directs: { set: 'app.directs()', relation: 'leads' }, organization: { set: 'app.led()', relation: 'leads' }, coverage: { set: 'app.hr()', relation: 'hr' } };
+  const ROW = `d.person_id as id, d.no, d.name, d.job, d.level, d.since::text, d.since_why as "sinceWhy", d.unit, d.parent, d.manager, d.manager_id as "managerId", d.city, d.country::text, d.hired::text, d.directs, d.total`;
+  const RATED = `, (select coalesce(json_agg(json_build_object('year', r.year, 'what', r.what, 'how', r.how) order by r.year desc), '[]') from (select * from rating r where r.person_id = d.person_id and r.round = 'final' and r.state = 'locked' order by r.year desc limit 2) r) as ratings`;
+  const SETS: Record<Scope, { which: string; relation: Relation }> = { directs: { which: 'v.direct', relation: 'leads' }, organization: { which: 'v.leads', relation: 'leads' }, coverage: { which: 'v.hr', relation: 'hr' } };
 
   app.get<{ Querystring: Record<string, string> }>('/api/roster', { schema: { querystring: { type: 'object', additionalProperties: false, properties: { scope: { enum: Object.keys(SETS) }, q: { type: 'string', maxLength: 80 }, level: { enum: [...LEVELS, ''] }, country: { type: 'string', maxLength: 2 }, sort: { enum: SORTS }, dir: { enum: ['asc', 'desc'] }, page: { type: 'integer', minimum: 1 } } } } },
     (req) => run(req, 'browse', async (sql, me): Promise<Roster> => {
@@ -132,32 +128,31 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
       const scopes: Scope[] = [...(who.directs ? (['directs'] as const) : []), ...(who.total > who.directs || who.roles.includes('leader') ? (['organization'] as const) : []), ...(who.roles.includes('hr') ? (['coverage'] as const) : [])];
       const scope = (scopes.includes(req.query.scope as Scope) ? req.query.scope : scopes[0]) as Scope | undefined;
       if (!scope) throw new Missing();
-      const { set, relation } = SETS[scope];
+      const { which, relation } = SETS[scope];
       const showRatings = policy.forGroup({ actor: me, action: 'rating.read', relation, purpose: 'browse', layer: 'data' });
       const size = 25, page = Number(req.query.page ?? 1);
-      const order = { name: 'x.name', level: 'x.rank', unit: 'x.unit', manager: 'x.manager', city: 'x.city', hired: 'x.hired' }[req.query.sort as 'name'] ?? 'x.name';
+      const order = { name: 'd.name', level: 'd.rank', unit: 'd.unit', manager: 'd.manager', city: 'd.city', hired: 'd.hired' }[req.query.sort as 'name'] ?? 'd.name';
       const dir = req.query.dir === 'desc' ? 'desc' : 'asc';
-      const args = [req.query.q?.trim() || null, req.query.level || null, req.query.country || null];
-      const base = `(${PEOPLE} where p.id in (select ${set}))`;
-      const match = '($1::text is null or x.name ilike \'%\' || $1 || \'%\' or x.no ilike $1 || \'%\') and ($2::text is null or x.level = $2) and ($3::text is null or x.country = $3)';
-      const rows = await sql<RosterRow & { rank?: number; unit_id?: number }>(DETAIL(showRatings, `(select x.* from ${base} x where ${match} order by ${order} ${dir}, x.name, x.id limit ${size} offset ${(page - 1) * size})`) + ` order by ${order} ${dir}, x.name, x.id`, args);
-      const [sum] = await sql<{ total: number }>(`select count(*)::int as total from ${base} x where ${match}`, args);
-      const levels = await sql<{ level: Roster['levels'][number]['level']; n: number }>(`select x.level, count(*)::int as n from ${base} x where ${match} group by x.level, x.rank order by x.rank`, args);
-      const countries = await sql<{ country: string }>(`select distinct x.country from ${base} x order by 1`);
-      return { rows: rows.map(({ rank, unit_id, ...r }) => r), total: sum!.total, page, size, levels, countries: countries.map((c) => c.country), scopes };
+      const from = `from coverage v join directory d on d.person_id = v.person_id where v.viewer_id = app.actor() and ${which}`;
+      const match = "and ($1::text is null or d.name ilike '%' || $1 || '%' or d.no ilike $1 || '%') and ($2::text is null or d.level = $2) and ($3::text is null or d.country = $3)";
+      const args = [req.query.q?.trim().replace(/[\\%_]/g, '\\$&') || null, req.query.level || null, req.query.country || null];
+      // Pick the page first, then look up ratings for those 25 people only.
+      const rows = await sql<RosterRow>(`select ${ROW} ${showRatings ? RATED : ''} from (select d.* ${from} ${match} order by ${order} ${dir}, d.name, d.person_id limit ${size} offset ${(page - 1) * size}) d order by ${order} ${dir}, d.name, d.person_id`, args);
+      const levels = await sql<{ level: Roster['levels'][number]['level']; n: number }>(`select d.level, count(*)::int as n ${from} ${match} group by d.level, d.rank order by d.rank`, args);
+      const countries = await sql<{ country: string }>(`select distinct d.country::text ${from} order by 1`);
+      return { rows, total: levels.reduce((n, l) => n + l.n, 0), page, size, levels, countries: countries.map((c) => c.country), scopes };
     }));
 
   // ---------- One person ----------
   app.get<{ Params: { id: string } }>('/api/people/:id', { schema: { params: { type: 'object', properties: { id: { type: 'integer' } } } } }, (req) => run(req, 'e360', async (sql, me): Promise<Profile> => {
     const id = Number(req.params.id);
-    const [person] = await sql<RosterRow>(DETAIL(false, `(${PEOPLE} where p.id = $1)`), [id]);
+    const [person] = await sql<RosterRow>(`select ${ROW} from directory d where d.person_id = $1`, [id]);
     if (!person) throw new Missing();
-    const { rank, unit_id, ...clean } = person as RosterRow & { rank?: number; unit_id?: number };
     const at = await policy.standing(sql, id);
     // The E360 is for people who lead or cover someone. Everyone has their own Career view instead.
     if (!at.relations.some((r) => r === 'leads' || r === 'hr')) throw new Missing();
     const may = (action: string, facts = {}) => policy.answer({ actor: me, action, subject: id, purpose: 'e360', layer: 'data', facts }, at).effect === 'allow';
-    const out: Profile = { person: clean };
+    const out: Profile = { person };
     if (may('history.read')) {
       const jobs = await sql<{ on: string; event: string; level: string; unit: string; city: string; manager: string | null }>('select lower(a.during)::text as on, a.event, a.level, u.name as unit, a.city, m.name as manager from assignment a join org_unit u on u.id = a.unit_id left join person m on m.id = a.manager_id where a.person_id = $1 order by lower(a.during) desc', [id]);
       out.timeline = jobs.map((j) => ({ on: j.on, what: { hire: 'Joined the firm', promotion: `Promoted to ${j.level}`, transfer: `Moved to ${j.unit}`, 'new manager': `Started reporting to ${j.manager}`, move: `Moved to ${j.city}` }[j.event]!, detail: j.event === 'hire' ? `${j.level}, ${j.city}` : j.unit }));
@@ -206,7 +201,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   type SeasonParams = { Params: { id: string; year: string; country?: string } };
   const find = async (sql: Sql, p: SeasonParams['Params']) => { const s = (await seasonRows(sql, p.id, Number(p.year))).find((x) => (x.country ?? undefined) === (p.country || undefined)); if (!s) throw new Missing(); return s; };
 
-  app.get('/api/seasons', (req) => run(req, 'browse', async (sql) => { const roles = await mustRun(sql); return Promise.all((await seasonRows(sql)).map((s) => view(sql, s, roles))); }));
+  app.get('/api/seasons', (req) => run(req, 'browse', async (sql) => { const roles = await mustRun(sql); const out: SeasonView[] = []; for (const s of await seasonRows(sql)) out.push(await view(sql, s, roles)); return out; }));
   for (const tail of ['', '/:country']) {
     app.get<SeasonParams>(`/api/seasons/:id/:year${tail}`, (req) => run(req, 'browse', async (sql) => { const roles = await mustRun(sql); return view(sql, await find(sql, req.params), roles); }));
     app.post<SeasonParams & { Body: { act: 'sign' | 'send back' | 'close'; gate?: string; to?: string; confirm?: string; version: number } }>(`/api/seasons/:id/:year${tail}`,

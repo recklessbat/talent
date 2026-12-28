@@ -30,7 +30,11 @@ Use these in code and on screen: lens, season, phase, gate, thread, evidence, co
 
 `decide()` in `packages/core/src/policy.ts` answers first, from `config/policy.json`. Row rules in `packages/db/migrations/002_access.sql` hold even if a query forgets to ask. The database is the outer limit; configuration can only narrow it. When you add a record type, add both, then add it to "the service and the database agree" in `packages/db/test/access.test.ts`.
 
+Every row rule reads `coverage`, which holds who may look at whom. It is worked out by `app.rebuild()`, which must run after the reporting line changes. Never write to it.
+
 If something has its own audience, give it its own table. Do not rely on leaving a column out.
+
+Questions the spec leaves open, with the answer the code uses today, are in `docs/open-questions.md`. Add to it instead of guessing quietly.
 
 ## Done means
 

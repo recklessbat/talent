@@ -35,6 +35,15 @@ create index on unit_leader (person_id);
 create table hierarchy (leader_id int not null references person, person_id int not null references person, depth int not null, primary key (leader_id, person_id));
 create index on hierarchy (person_id);
 
+-- Worked out from the tables around it, never edited: who may look at whom, and today's directory in one row each.
+-- Every access rule reads `coverage`, so a check is one lookup at any size. See app.rebuild().
+create table coverage (viewer_id int not null references person, person_id int not null references person, direct boolean not null, leads boolean not null, hr boolean not null, primary key (viewer_id, person_id), check (viewer_id <> person_id), check (leads or hr));
+create index on coverage (person_id);
+create table directory (
+  person_id int primary key references person, no text not null, name text not null, job text not null, level text not null, rank int not null, unit_id int not null, unit text not null, parent text,
+  manager_id int, manager text, city text not null, country char(2) not null, hired date not null, since date not null, since_why text not null, directs int not null, total int not null);
+create index on directory (name, person_id);
+
 create table role_grant (person_id int not null references person, role text not null check (role in ('hr', 'admin', 'committee', 'auditor')), primary key (person_id, role));
 -- A unit, a country, or both. Both means only that unit in that country.
 create table hr_coverage (
