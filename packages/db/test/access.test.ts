@@ -1,10 +1,12 @@
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decide, type Facts, type Layer, type Purpose } from '@talent/core';
 import { as, createPool, Policy, STORY } from '../src/index.ts';
+import { ownDatabase } from '../../../test/own.ts';
 
-const app = createPool(inject('app'));
-const owner = new pg.Client({ connectionString: inject('owner') });
+const url = await ownDatabase('access');
+const app = createPool(url.app);
+const owner = new pg.Client({ connectionString: url.owner });
 const policy = new Policy(app);
 let id: Record<keyof typeof STORY, number>;
 const one = async <T = Record<string, unknown>>(sql: string, v: unknown[] = []) => (await owner.query(sql, v)).rows[0] as T;

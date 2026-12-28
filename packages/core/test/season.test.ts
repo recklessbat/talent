@@ -59,6 +59,12 @@ describe('send back', () => {
     expect(s.sentBack).toHaveLength(1);
     expect(sign(yearEnd, s, 2026, hr('ratings-closed', '2026-12-22T09:00:00Z')).phases['promotion-review']).toBe('open');
   });
+  it('holds everything after it, even phases that may overlap and are past their date', () => {
+    const s = advance(yearEnd, sendBack(yearEnd, upTo(4), { to: 'final-ratings', by: 9, at: '2026-12-21T09:00:00Z' }), 2026, '2026-12-28');
+    expect([s.phases['final-ratings'], s.phases['promotion-review'], s.phases['review-writing']]).toEqual(['open', 'waiting', 'waiting']);
+    const again = sign(yearEnd, s, 2026, hr('ratings-closed', '2026-12-28T09:00:00Z'));
+    expect([again.phases['promotion-review'], again.phases['review-writing']]).toEqual(['open', 'open']);
+  });
   it('will not reopen something that never finished', () => expect(() => sendBack(yearEnd, upTo(1), { to: 'review-writing', by: 9, at: '2026-12-21' })).toThrow());
 });
 

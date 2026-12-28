@@ -80,15 +80,18 @@ export function advance(config: SeasonConfig, state: SeasonState, year: number, 
   if (state.status === 'closed') return state;
   const phases = { ...state.phases };
   let priorDone = true;
+  // Work that was sent back holds everything after it, whatever the calendar says, until it is finished again.
+  let held = false;
   for (const p of config.phases) {
     const due = today >= opensOn(p, year);
     if (config.kind === 'campaign') {
       phases[p.id] = today > dueOn(p, year) ? 'done' : due ? 'open' : 'waiting';
       continue;
     }
-    if (phases[p.id] === 'waiting' && due && (priorDone || p.mayOverlap)) phases[p.id] = 'open';
+    if (phases[p.id] === 'waiting' && due && !held && (priorDone || p.mayOverlap)) phases[p.id] = 'open';
     if (phases[p.id] === 'open' && !p.gate && priorDone && today > dueOn(p, year)) phases[p.id] = 'done';
     priorDone = priorDone && phases[p.id] === 'done';
+    held ||= phases[p.id] !== 'done' && state.sentBack.some((b) => b.to === p.id);
   }
   const status = Object.values(phases).some((x) => x !== 'waiting') ? 'open' : 'scheduled';
   return { ...state, status, phases };

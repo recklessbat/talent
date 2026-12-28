@@ -1,9 +1,11 @@
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildFirm, random } from '../src/synth/firm.ts';
 import { STORY } from '../src/index.ts';
+import { ownDatabase } from '../../../test/own.ts';
 
-const c = new pg.Client({ connectionString: inject('owner') });
+const url = await ownDatabase('firm');
+const c = new pg.Client({ connectionString: url.owner });
 beforeAll(() => c.connect());
 afterAll(() => c.end());
 const n = async (sql: string, v: unknown[] = []) => Number((await c.query(sql, v)).rows[0].n);

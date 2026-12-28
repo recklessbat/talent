@@ -4,7 +4,7 @@ import { seed } from './synth/seed.ts';
 
 const [command = 'seed', ...rest] = process.argv.slice(2);
 const opt = (name: string, or: number) => Number(rest.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? or);
-const db = await startDevDatabase();
+const db = await startDevDatabase(rest.find((a) => a.startsWith('--db='))?.slice(5) ?? 'talent');
 try {
   const t = Date.now();
   await migrate(db.owner, { reset: command === 'reset' || command === 'seed' });

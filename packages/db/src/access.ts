@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { checkRules, decide, type AccessRequest, type Decision, type Rule, type Standing } from '@talent/core';
+import { checkRules, decide, type AccessRequest, type Decision, type Layer, type Purpose, type Relation, type Rule, type Standing } from '@talent/core';
 import { as, type Sql } from './client.ts';
 
 export class NotAllowed extends Error {
@@ -30,6 +30,15 @@ export class Policy {
   async standing(sql: Sql, subject: number | null): Promise<Standing> {
     const [row] = await sql<Omit<Standing, 'today'> & { today: string }>('select relations, roles, country, current_date::text as today from app.standing($1)', [subject]);
     return row!;
+  }
+  /** The same answer when the standing is already known, for a page that asks several questions about one person. */
+  answer(req: AccessRequest, at: Standing): Decision {
+    return decide(this.#rules, req, at);
+  }
+  /** For a list: may people who stand like this see this kind of record at all? The database still decides row by row. */
+  forGroup(ask: { actor: number; action: string; relation: Relation; purpose: Purpose; layer: Layer }): boolean {
+    const at: Standing = { relations: [ask.relation], roles: ['employee'], country: null, today: new Date().toISOString().slice(0, 10) };
+    return decide(this.#rules, { actor: ask.actor, action: ask.action, subject: 0, purpose: ask.purpose, layer: ask.layer }, at).effect === 'allow';
   }
   async decide(req: AccessRequest, within?: Sql): Promise<Decision> {
     const run = async (sql: Sql) => decide(this.#rules, req, await this.standing(sql, req.subject));
