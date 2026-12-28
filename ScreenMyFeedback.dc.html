@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feedback: the employee's view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="--ac: {{accent}}; position: relative; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0B1F33; background: #FFFFFF; min-height: 866px; display: flex; flex-direction: column">
+<dc-import name="Look" hint-size="0px,0px"></dc-import>
+<div style="width: 100%; max-width: 1360px; box-sizing: border-box; margin: 0 auto; padding: 32px clamp(16px, 4vw, 56px) 0; flex: 1; display: flex; flex-direction: column; gap: 24px">
+<section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 48px; padding-top: 2px"><div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 46px; line-height: 1.1; letter-spacing: -0.01em">Feedback</h1><p style="margin: 0; font-size: 16px; color: #4A5B6C">{{sub}}</p></div><div style="display: flex; flex-wrap: wrap; gap: 12px"><a href="#MyGive" data-go="MyGive"  style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-weight: 600; color: #0B1F33; background: #FFFFFF; border: 1px solid #0B1F33; border-radius: 4px; min-height: 48px; padding: 0 22px; cursor: pointer; text-decoration: none">Give feedback</a><a href="#MySolicit" data-go="MySolicit" data-s="{&quot;about&quot;:[&quot;me&quot;],&quot;from&quot;:null,&quot;extra&quot;:[],&quot;goals&quot;:[],&quot;find&quot;:&quot;&quot;,&quot;sent&quot;:false}" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-weight: 600; color: #FFFFFF; background: {{accent}}; border: 0; border-radius: 4px; min-height: 48px; padding: 0 26px; cursor: pointer; text-decoration: none">Solicit feedback</a></div></section>
+<div style="border-bottom: 1px solid #D9E0E6"><div role="group" aria-label="View" style="display: flex; flex-wrap: wrap; gap: 0 26px"><sc-for list="{{ views }}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; font-weight: {{ t.w }}; color: {{ t.fg }}; box-shadow: inset 0 -2px 0 {{ t.ln }}">{{t.t}}</button></sc-for></div></div>
+<sc-if value="{{ vMine }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 24px; padding-bottom: 100px"><div role="note" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 8px 18px; min-height: 60px; box-sizing: border-box; background: {{tint}}; border-radius: 6px"><span style="color: {{accent}}; display: flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M4.5 3.5h11a2 2 0 012 2v6.5a2 2 0 01-2 2H9.5L6 17v-3H4.5a2 2 0 01-2-2V5.5a2 2 0 012-2z"></path><path d="M6.5 7.500h7M6.5 10.500h4.5"></path></svg></span><p style="margin: 0; flex: 1 1 340px; text-wrap: pretty">Stephen asked for your feedback on the data move. It takes about a minute.</p><a href="#MyGive" data-go="MyGive" style="flex: none; display: flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 3px">Give it</a></div>
+<div style="max-width: 860px"><sc-for list="{{ mine }}" as="m" hint-placeholder-count="4"><article style="padding: 18px 0; border-bottom: 1px solid #E3E8ED"><p style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; line-height: 1.4; text-wrap: pretty">{{m.t}}</p><p style="margin: 6px 0 0; color: #4A5B6C">{{m.b}}</p></article></sc-for></div></div></sc-if>
+<sc-if value="{{ vMgr }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 34px; padding-bottom: 100px; max-width: 1060px"><div><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">How David leads</h2><p style="margin: 6px 0 0; text-wrap: pretty">David, the leaders above him and HR see averages and themes, once three people respond. They never see your name or your words.</p></div>
+<div><div class="q5h" aria-hidden="true"><span></span><sc-for list="{{ heads }}" as="h" hint-placeholder-count="6"><span>{{h.t}}</span></sc-for></div>
+<sc-for list="{{ likert }}" as="l" hint-placeholder-count="5"><fieldset class="q5"><legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">{{l.t}}</legend><span class="q5t" aria-hidden="true">{{l.t}}</span><sc-for list="{{ l.o }}" as="o" hint-placeholder-count="6"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-label="{{ o.aria }}" title="{{ o.n }}" style="font: inherit; min-height: 48px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="box-sizing: border-box; width: 24px; height: 24px; border-radius: 12px; border: {{ o.b }}; background: #FFFFFF"></span></button></sc-for><span class="q5e" aria-hidden="true"><span>Strongly disagree</span><span>Strongly agree</span><span>Unable</span></span></fieldset></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 32px 56px"><sc-for list="{{ open2 }}" as="f" hint-placeholder-count="2"><section style="display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 0; font-size: 16px; font-weight: 600">{{f.h}} <span style="font-weight: 400; color: #4A5B6C">{{f.s}}</span></h3><textarea aria-label="{{ f.h }}" rows="3" value="{{ f.v }}" onChange="{{ f.type }}" style="font: inherit; font-size: 16px; line-height: 1.6; color: #0B1F33; box-sizing: border-box; width: 100%; padding: 14px 16px; border: 1px solid #AAB6C1; border-radius: 4px; background: #FFFFFF; resize: vertical"></textarea><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ f.chips }}" as="g" hint-placeholder-count="4"><button type="button" onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="font: inherit; color: {{ g.fg }}; background: {{ g.bg }}; border: 1px solid {{ g.bd }}; border-radius: 22px; min-height: 44px; padding: 0 16px; cursor: pointer">{{g.t}}</button></sc-for></div></section></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px"><button type="button" onClick="{{ sendMgr }}" style="font: inherit; font-weight: 600; color: #FFFFFF; background: {{accent}}; border: 0; border-radius: 4px; min-height: 48px; padding: 0 26px; cursor: pointer">{{mgrLabel}}</button><span role="status" style="color: #4A5B6C">{{mgrMsg}}</span></div></div></sc-if>
+</div>
+<sc-if value="{{ dShow }}" hint-placeholder-val="{{ true }}">
+<div style="position: sticky; bottom: 0; z-index: 10; height: 0"><div style="position: absolute; right: 8px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px">
+<sc-if value="{{ dOpen }}" hint-placeholder-val="{{ false }}"><section class="rise" aria-label="Chat with dita" style="box-sizing: border-box; width: min(350px, calc(100vw - 48px)); background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 10px; box-shadow: 0 18px 50px rgba(11, 31, 51, 0.24); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; line-height: 1.5; color: #0B1F33">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 8px 8px 18px; border-bottom: 1px solid #E3E8ED"><div style="flex: 1"><strong style="font-weight: 600; font-size: 15px">dita</strong><br><span style="font-size: 13px; color: #4A5B6C">{{dCtx}}</span></div><button type="button" onClick="{{ hideDita }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; padding: 0 8px; font-size: 13px; color: #4A5B6C">Hide here</button><button type="button" onClick="{{ toggleDita }}" aria-label="Close chat" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; width: 44px; display: flex; align-items: center; justify-content: center; color: #4A5B6C"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></div>
+<div style="max-height: 300px; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ dLog }}" as="m" hint-placeholder-count="1"><p style="margin: 0; padding: 9px 13px; border-radius: 8px; max-width: 88%; align-self: {{ m.side }}; background: {{ m.bg }}; color: {{ m.fg }}; text-wrap: pretty">{{m.t}}</p></sc-for></div>
+<div style="padding: 0 18px 12px; display: flex; flex-direction: column; align-items: flex-start"><sc-for list="{{ dQs }}" as="k" hint-placeholder-count="3"><button type="button" onClick="{{ k.go }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; min-height: 36px; text-align: left; color: {{accent}}; font-weight: 500">{{k.q}}</button></sc-for></div>
+<div style="display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid #E3E8ED"><input type="text" aria-label="Message to dita" value="{{ dText }}" onChange="{{ dType }}" onKeyDown="{{ dKey }}" placeholder="Ask about this screen" style="font: inherit; color: #0B1F33; flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #AAB6C1; border-radius: 4px; background: #FFFFFF"><button type="button" onClick="{{ dSend }}" aria-label="Send to dita" style="font: inherit; width: 44px; min-height: 44px; border: 0; border-radius: 4px; background: #0B1F33; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></button></div>
+</section></sc-if>
+<div class="dita" style="position: relative"><button class="pill" type="button" onClick="{{ toggleDita }}" aria-label="ask dita" aria-expanded="{{ dOpen }}" style="font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 22px; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M4.5 3.5h11a2 2 0 012 2v6.5a2 2 0 01-2 2H9.5L6 17v-3H4.5a2 2 0 01-2-2V5.5a2 2 0 012-2z"></path><path d="M6.5 7.500h7M6.5 10.500h4.5"></path></svg><span class="lbl" aria-hidden="true">ask dita</span></button><button class="x" type="button" onClick="{{ hideDita }}" aria-label="Hide dita on this screen" style="position: absolute; right: -7px; top: -9px; width: 24px; height: 24px; padding: 0; border: 1px solid #C3CCD5; border-radius: 12px; background: #FFFFFF; color: #0B1F33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"></path></svg></button></div>
+</div></div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7A3E8E","options":["#0E6B63","#1F4FA3","#7A3E8E","#8A5A00"]},"$preview":{"width":1360,"height":866}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { dOpen: false, dGone: false, dLog: [], dText: '', view: 'For you', lk: [4, 2, 4, 3, 5], os: 'He says what matters and why, so we rarely redo work.', od: 'A regular half hour would help more than a longer one.', good: ['Direction', 'Delegation'], grow: ['Coaching'], up: false, ch: false, ...(props.kept ?? {}), ...(props.force ?? {}) };
+}
+componentDidUpdate(prev) { if (this.props.force && this.props.force !== prev.force) this.setState({ ...this.props.force }); }
+componentDidMount() { this.props.ready?.('MyFeedback'); }
+componentWillUnmount() { const s = { ...this.state }; ["nq", "ne", "nu", "dOpen", "nom", "sub", "rq", "ag", "note", "panel", "hp", "hm", "step", "ck", "cas", "force"].forEach((k) => delete s[k]); this.props.keep?.('MyFeedback', s); }
+
+ctx() { return "Reading: feedback shared with you"; }
+hello() { return "I can only see what has been shared with you."; }
+qs() {
+const S = this.state;
+return [
+{ q: 'What do people value most in my work?', also: 'strengths theme', a: 'Preparation and expertise. Client focus has come up 22 times since 2022.' },
+{ q: 'What should I work on next?', also: 'develop improve', a: 'Delegation. It came up for the first time this year, and it fits your aim to lead a team.' },
+{ q: 'Will David know what I said about him?', also: 'private anonymous manager', a: 'No. He, the leaders above him and HR see averages and themes, and only once three people respond.' }
+];
+}
+shell() {
+const S = this.state, accent = this.props.accent ?? '#7A3E8E';
+const mix = (n) => 'color-mix(in srgb, ' + accent + ' ' + n + '%, white)';
+const qs = this.qs(), asked = S.dLog.filter((m) => m.me).map((m) => m.t);
+const say = (q) => {
+const words = (s) => s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+const hit = qs.map((k) => ({ k, n: k.q === q ? 99 : words(q).filter((w) => words(k.q + ' ' + (k.also ?? '')).includes(w)).length })).sort((a, b) => b.n - a.n)[0];
+const ok = hit && hit.n > 1;
+this.setState({ dText: '', dLog: [...S.dLog, { me: true, t: q }, { me: false, t: ok ? hit.k.a : 'This sample can only answer the questions listed below.' }] });
+if (ok && hit.k.go) hit.k.go();
+};
+return {
+accent, tint: mix(11), mid: mix(32),
+dShow: !S.dGone, dGone: S.dGone, dOpen: S.dOpen, toggleDita: () => this.setState({ dOpen: !S.dOpen }), hideDita: () => this.setState({ dGone: true, dOpen: false }), showDita: () => this.setState({ dGone: false, whoOpen: false }),
+dCtx: this.ctx(), dText: S.dText, dType: (e) => this.setState({ dText: e.target.value }), dSend: () => { if (S.dText.trim()) say(S.dText.trim()); }, dKey: (e) => { if (e.key === 'Enter' && S.dText.trim()) say(S.dText.trim()); },
+dLog: [{ me: false, t: this.hello() }, ...S.dLog].map((m) => ({ t: m.t, side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#0B1F33' : '#F0F3F6', fg: m.me ? '#FFFFFF' : '#0B1F33' })),
+dQs: qs.filter((k) => !asked.includes(k.q)).slice(0, 3).map((k) => ({ q: k.q, go: () => say(k.q) }))
+};
+}
+renderVals() {
+const S = this.state, base = this.shell(), { accent, tint, mid } = base;
+const seg = (key, names, extra) => names.map((t) => { const on = S[key] === t; return { t, on, w: on ? 600 : 400, fg: on ? '#0B1F33' : '#4A5B6C', ln: on ? accent : 'transparent', pick: () => this.setState({ [key]: t, ...(extra ?? {}) }) }; });
+const chip = (key, terms, max = 3) => terms.map((t) => { const on = S[key].includes(t); return { t, on, bg: on ? '#0B1F33' : '#FFFFFF', fg: on ? '#FFFFFF' : '#0B1F33', bd: on ? '#0B1F33' : '#7D8C9A', pick: () => this.setState({ [key]: on ? S[key].filter((x) => x !== t) : S[key].length < max ? [...S[key], t] : S[key] }) }; });
+const Q = ["My manager makes clear what matters most in my work.", "My manager gives me feedback that helps me improve.", "My manager trusts me to make decisions about my work.", "I can disagree openly with my manager.", "My manager helps our team work well through change."], MT = ["Direction", "Coaching", "Delegation", "Listening", "Leading change", "Developing people", "Building teams"];
+const AN = ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree', 'Unable to answer'], vMine = S.view === 'For you', edit = (o) => ({ ch: true, up: false, ...o });
+const terms = (key) => MT.map((t) => { const on = S[key].includes(t); return { t, on, bg: on ? '#0B1F33' : '#FFFFFF', fg: on ? '#FFFFFF' : '#0B1F33', bd: on ? '#0B1F33' : '#7D8C9A', pick: () => this.setState(edit({ [key]: on ? S[key].filter((x) => x !== t) : S[key].length < 3 ? [...S[key], t] : S[key] })) }; });
+return { ...base, views: seg('view', ['For you', 'Your manager']), vMine, vMgr: !vMine, sub: vMine ? 'Shared with you this year' : 'Sent 14 October. You can change it until 11 December.', heads: AN.map((t) => ({ t })),
+mine: [['“She had read every client note before we met.”', 'Partner in Client Service, October. Client focus.'], ['“She got three teams behind one plan without needing to escalate.”', 'Partner in Operations, June. Influence.'], ['“The person I call when the answer matters.”', 'Colleague, August. Expertise.'], ['“Could hand over more of the hard parts.”', 'Colleague, November. Delegation.']].map(([t, b]) => ({ t, b })),
+likert: Q.map((t, i) => ({ t, o: AN.map((n, k) => { const on = S.lk[i] === k; return { n, on, aria: t + ' ' + n, b: on ? '8px solid ' + accent : '1.5px solid #7D8C9A', pick: () => this.setState(edit({ lk: S.lk.map((x, j) => (j === i ? k : x)) })) }; }) })),
+open2: [['Managerial strengths', 'What does David do well as a manager?', 'os', 'good'], ['Managerial development areas', 'What should he work on?', 'od', 'grow']].map(([h, s, k, c]) => ({ h, s, v: S[k], type: (e) => this.setState(edit({ [k]: e.target.value })), chips: terms(c) })),
+sendMgr: () => { if (S.ch) this.setState({ up: true, ch: false }); }, mgrLabel: 'Send changes', mgrMsg: S.up ? 'Your changes are in.' : S.ch ? '' : 'Nothing has changed since you sent it.' };
+}
+}
+</script>
+</body>
+</html>

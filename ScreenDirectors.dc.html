@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Promote: Managing Director sign-off</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="--ac: {{accent}}; position: relative; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0B1F33; background: #FFFFFF; min-height: 1446px; display: flex; flex-direction: column">
+<dc-import name="Look" hint-size="0px,0px"></dc-import>
+<div style="width: 100%; max-width: 1360px; box-sizing: border-box; margin: 0 auto; padding: 32px clamp(16px, 4vw, 56px) 0; flex: 1; display: flex; flex-direction: column; gap: 36px">
+<section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 48px; padding-top: 2px"><div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 46px; line-height: 1.1; letter-spacing: -0.01em">Managing Director promotions</h1><p style="margin: 0; font-size: 16px; color: #4A5B6C">Effective January 2027. Sign off by Friday 8 January.</p></div></section>
+<section style="display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">The firm, before and after</h2><div class="lev"><div style="display: flex; flex-direction: column; gap: 18px"><div class="ln" style="display: grid; grid-template-columns: 124px minmax(40px, 1fr) 164px 126px; align-items: center; gap: 14px; font-size: 14px; font-variant-numeric: tabular-nums; color: #4A5B6C; font-size: 13px"><span></span><span class="bar"></span><span style="text-align: right">People</span><span style="text-align: right">Share</span></div>
+<sc-for list="{{ shape }}" as="l" hint-placeholder-count="4"><div class="ln" style="display: grid; grid-template-columns: 124px minmax(40px, 1fr) 164px 126px; align-items: center; gap: 14px; font-size: 14px; font-variant-numeric: tabular-nums"><span>{{l.t}}</span><div class="bar" aria-hidden="true" style="position: relative; height: 22px"><div class="settle" style="position: absolute; top: 0; bottom: 0; left: 50%; width: {{ l.w }}; transform: translateX(-50%); border-radius: 3px; background: {{accent}}"></div><div style="position: absolute; top: 0; bottom: 0; left: 50%; width: {{ l.w0 }}; transform: translateX(-50%); box-sizing: border-box; border: 2px dashed #0B1F33; border-radius: 3px"></div></div><span style="text-align: right; white-space: nowrap"><span style="color: #4A5B6C">{{l.b}} to</span> <strong style="font-weight: 600">{{l.a}}</strong></span><span style="text-align: right; white-space: nowrap"><span style="color: #4A5B6C">{{l.pb}} to</span> <strong style="font-weight: 600">{{l.pa}}</strong></span></div></sc-for>
+<div class="ln" style="display: grid; grid-template-columns: 124px minmax(40px, 1fr) 164px 126px; align-items: center; gap: 14px; font-size: 14px; font-variant-numeric: tabular-nums; padding-top: 16px; border-top: 1px solid #E3E8ED"><span>VP and above</span><span class="bar"></span><span style="text-align: right; white-space: nowrap"><span style="color: #4A5B6C">{{officers.b}} to</span> <strong style="font-weight: 600">{{officers.a}}</strong></span><span style="text-align: right; white-space: nowrap"><span style="color: #4A5B6C">{{officers.pb}} to</span> <strong style="font-weight: 600">{{officers.pa}}</strong></span></div><div style="display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.45; color: #4A5B6C; text-wrap: pretty"><p class="bar" style="margin: 0">Dashed today, solid after</p></div></div></div></section>
+<div role="note" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 8px 18px; min-height: 60px; box-sizing: border-box; background: {{tint}}; border-radius: 6px"><span style="color: {{accent}}; display: flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M4.5 3.5h11a2 2 0 012 2v6.5a2 2 0 01-2 2H9.5L6 17v-3H4.5a2 2 0 01-2-2V5.5a2 2 0 012-2z"></path><path d="M6.5 7.500h7M6.5 10.500h4.5"></path></svg></span><p style="margin: 0; flex: 1 1 340px; text-wrap: pretty">Investment Banking adds Managing Directors fastest, at 6.7% against 6.1% for the firm. Corporate Functions is slowest.</p><button type="button" onClick="{{ askWhy }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; flex: none; font-weight: 600; color: #0B1F33; text-decoration: underline; text-underline-offset: 3px">Why is that?</button></div>
+<section style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">By business</h2>
+<div style="overflow-x: auto; position: relative"><table class="roster" style="width: 100%; min-width: 940px; text-align: left; font-variant-numeric: tabular-nums"><thead><tr><th scope="col" style="width: 26%; padding: 12px 8px; font-weight: 500; color: #4A5B6C; text-align: left">Business</th><th scope="col" style="width: 16%; padding: 12px 8px; font-weight: 500; color: #4A5B6C; text-align: right">Managing Directors today</th><th scope="col" style="width: 12%; padding: 12px 8px; font-weight: 500; color: #4A5B6C; text-align: right">Last January</th><th scope="col" style="width: 12%; padding: 12px 8px; font-weight: 500; color: #4A5B6C; text-align: right">This January</th><th scope="col" style="width: 11%; padding: 12px 8px; font-weight: 500; color: #4A5B6C; text-align: right">Share today</th><th scope="col" style="width: 11%; padding: 12px 8px; font-weight: 500; color: #4A5B6C; text-align: right">Share after</th><th scope="col" style="width: 12%"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Decision</span></th></tr></thead><tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5"><tr style="background: {{ r.bg }}"><th scope="row" style="padding: 6px 8px; font-weight: 400"><button type="button" onClick="{{ r.open }}" aria-expanded="{{ r.on }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 600; color: #0B1F33"><span style="display: flex; transform: {{ r.turn }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M2 4l4 4 4-4"></path></svg></span>{{r.t}}</button></th>
+<td style="padding: 6px 8px; text-align: right">{{r.md}}</td><td style="padding: 6px 8px; text-align: right; color: #4A5B6C">{{r.last}}</td><td style="padding: 6px 8px; text-align: right; font-weight: 600">{{r.now}}</td><td style="padding: 6px 8px; text-align: right; color: #4A5B6C">{{r.s0}}</td><td style="padding: 6px 8px; text-align: right; font-weight: 600">{{r.s1}}</td><td style="padding: 6px 8px; text-align: right"><button type="button" onClick="{{ r.back }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; font-size: 14px; color: #4A5B6C; text-decoration: underline; text-underline-offset: 3px">{{r.act}}</button></td></tr>
+<sc-if value="{{ r.on }}" hint-placeholder-val="{{ false }}"><tr><td colspan="7" style="padding: 4px 8px 16px 30px"><sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 7px 0"><span style="width: 210px">{{p.t}}</span><strong style="width: 40px; font-weight: 600">{{p.n}}</strong><span style="flex: 1 1 260px; color: #4A5B6C">{{p.note}}</span></div></sc-for></td></tr></sc-if></sc-for>
+<tr><th scope="row" style="padding: 14px 8px; font-weight: 600">Firm</th><td style="padding: 14px 8px; text-align: right">{{tot.md}}</td><td style="padding: 14px 8px; text-align: right; color: #4A5B6C">{{tot.last}}</td><td style="padding: 14px 8px; text-align: right; font-weight: 600">{{tot.now}}</td><td style="padding: 14px 8px; text-align: right; color: #4A5B6C">{{tot.s0}}</td><td style="padding: 14px 8px; text-align: right; font-weight: 600">{{tot.s1}}</td><td></td></tr></tbody></table></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">Who approves</h2><ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px"><li style="border-top: 4px solid {{accent}}; padding-top: 10px"><strong style="font-weight: 600">Business leaders</strong><br><span style="font-size: 14px; color: #4A5B6C">Approved by 6 January</span></li><li style="border-top: 4px solid {{accent}}; padding-top: 10px"><strong style="font-weight: 600">Operating committee</strong><br><span style="font-size: 14px; color: #4A5B6C">{{signed}}</span></li><li style="border-top: 4px solid #D9E0E6; padding-top: 10px"><strong style="font-weight: 600">HR partners</strong><br><span style="font-size: 14px; color: #4A5B6C">Sign off each business 11 January</span></li></ol></section>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding-bottom: 96px"><sc-if value="{{ todo }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sign }}" style="font: inherit; font-weight: 600; color: #FFFFFF; background: {{accent}}; border: 0; border-radius: 4px; min-height: 48px; padding: 0 26px; cursor: pointer">{{signLabel}}</button></sc-if><sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><a href="#Close" data-go="Close" style="display: flex; align-items: center; font-weight: 600; color: #FFFFFF; background: {{accent}}; border: 0; border-radius: 4px; min-height: 48px; padding: 0 26px; cursor: pointer; text-decoration: none">Next: HR signs off</a></sc-if><p role="status" style="margin: 0; color: #4A5B6C">{{note}}</p></div>
+</div>
+<sc-if value="{{ dShow }}" hint-placeholder-val="{{ true }}">
+<div style="position: sticky; bottom: 0; z-index: 10; height: 0"><div style="position: absolute; right: 8px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px">
+<sc-if value="{{ dOpen }}" hint-placeholder-val="{{ false }}"><section class="rise" aria-label="Chat with dita" style="box-sizing: border-box; width: min(350px, calc(100vw - 48px)); background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 10px; box-shadow: 0 18px 50px rgba(11, 31, 51, 0.24); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; line-height: 1.5; color: #0B1F33">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 8px 8px 18px; border-bottom: 1px solid #E3E8ED"><div style="flex: 1"><strong style="font-weight: 600; font-size: 15px">dita</strong><br><span style="font-size: 13px; color: #4A5B6C">{{dCtx}}</span></div><button type="button" onClick="{{ hideDita }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; padding: 0 8px; font-size: 13px; color: #4A5B6C">Hide here</button><button type="button" onClick="{{ toggleDita }}" aria-label="Close chat" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; width: 44px; display: flex; align-items: center; justify-content: center; color: #4A5B6C"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></div>
+<div style="max-height: 300px; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ dLog }}" as="m" hint-placeholder-count="1"><p style="margin: 0; padding: 9px 13px; border-radius: 8px; max-width: 88%; align-self: {{ m.side }}; background: {{ m.bg }}; color: {{ m.fg }}; text-wrap: pretty">{{m.t}}</p></sc-for></div>
+<div style="padding: 0 18px 12px; display: flex; flex-direction: column; align-items: flex-start"><sc-for list="{{ dQs }}" as="k" hint-placeholder-count="3"><button type="button" onClick="{{ k.go }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; min-height: 36px; text-align: left; color: {{accent}}; font-weight: 500">{{k.q}}</button></sc-for></div>
+<div style="display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid #E3E8ED"><input type="text" aria-label="Message to dita" value="{{ dText }}" onChange="{{ dType }}" onKeyDown="{{ dKey }}" placeholder="Ask about this screen" style="font: inherit; color: #0B1F33; flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #AAB6C1; border-radius: 4px; background: #FFFFFF"><button type="button" onClick="{{ dSend }}" aria-label="Send to dita" style="font: inherit; width: 44px; min-height: 44px; border: 0; border-radius: 4px; background: #0B1F33; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></button></div>
+</section></sc-if>
+<div class="dita" style="position: relative"><button class="pill" type="button" onClick="{{ toggleDita }}" aria-label="ask dita" aria-expanded="{{ dOpen }}" style="font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 22px; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M4.5 3.5h11a2 2 0 012 2v6.5a2 2 0 01-2 2H9.5L6 17v-3H4.5a2 2 0 01-2-2V5.5a2 2 0 012-2z"></path><path d="M6.5 7.500h7M6.5 10.500h4.5"></path></svg><span class="lbl" aria-hidden="true">ask dita</span></button><button class="x" type="button" onClick="{{ hideDita }}" aria-label="Hide dita on this screen" style="position: absolute; right: -7px; top: -9px; width: 24px; height: 24px; padding: 0; border: 1px solid #C3CCD5; border-radius: 12px; background: #FFFFFF; color: #0B1F33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"></path></svg></button></div>
+</div></div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1F4FA3","options":["#0E6B63","#1F4FA3","#7A3E8E","#8A5A00"]},"$preview":{"width":1360,"height":1446}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { dOpen: false, dGone: false, dLog: [], dText: '', open: 'Wealth Management', held: [], done: false, ...(props.kept ?? {}), ...(props.force ?? {}) };
+}
+componentDidUpdate(prev) { if (this.props.force && this.props.force !== prev.force) this.setState({ ...this.props.force }); }
+componentDidMount() { this.props.ready?.('Directors'); }
+componentWillUnmount() { const s = { ...this.state }; ["nq", "ne", "nu", "dOpen", "nom", "sub", "rq", "ag", "note", "panel", "hp", "hm", "step", "ck", "cas", "force"].forEach((k) => delete s[k]); this.props.keep?.('Directors', s); }
+
+ctx() { return "Reading: Managing Director moves"; }
+hello() { return "I can compare businesses and years. I do not rank the people behind the numbers."; }
+qs() {
+const S = this.state;
+return [
+{ q: 'How does this compare with last January?', also: 'year volume', a: 'Last January the committee signed off 327 moves. This year the businesses propose 330.' },
+{ q: 'Which businesses grew the most?', also: 'fastest share', a: 'Investment Banking, by 6.7%. Markets follows at 6.3%.' },
+{ q: 'Where does Ines Duarte appear?', also: 'names people david', a: 'Under Wealth Management, in Technology. David Okafor nominated her, and Priya Raman approved.', go: () => this.setState({ open: 'Wealth Management' }) }
+];
+}
+shell() {
+const S = this.state, accent = this.props.accent ?? '#1F4FA3';
+const mix = (n) => 'color-mix(in srgb, ' + accent + ' ' + n + '%, white)';
+const qs = this.qs(), asked = S.dLog.filter((m) => m.me).map((m) => m.t);
+const say = (q) => {
+const words = (s) => s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+const hit = qs.map((k) => ({ k, n: k.q === q ? 99 : words(q).filter((w) => words(k.q + ' ' + (k.also ?? '')).includes(w)).length })).sort((a, b) => b.n - a.n)[0];
+const ok = hit && hit.n > 1;
+this.setState({ dText: '', dLog: [...S.dLog, { me: true, t: q }, { me: false, t: ok ? hit.k.a : 'This sample can only answer the questions listed below.' }] });
+if (ok && hit.k.go) hit.k.go();
+};
+return {
+accent, tint: mix(11), mid: mix(32),
+dShow: !S.dGone, dGone: S.dGone, dOpen: S.dOpen, toggleDita: () => this.setState({ dOpen: !S.dOpen }), hideDita: () => this.setState({ dGone: true, dOpen: false }), showDita: () => this.setState({ dGone: false, whoOpen: false }),
+dCtx: this.ctx(), dText: S.dText, dType: (e) => this.setState({ dText: e.target.value }), dSend: () => { if (S.dText.trim()) say(S.dText.trim()); }, dKey: (e) => { if (e.key === 'Enter' && S.dText.trim()) say(S.dText.trim()); },
+dLog: [{ me: false, t: this.hello() }, ...S.dLog].map((m) => ({ t: m.t, side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#0B1F33' : '#F0F3F6', fg: m.me ? '#FFFFFF' : '#0B1F33' })),
+dQs: qs.filter((k) => !asked.includes(k.q)).slice(0, 3).map((k) => ({ q: k.q, go: () => say(k.q) }))
+};
+}
+renderVals() {
+const S = this.state, base = this.shell(), { accent, tint, mid } = base;
+const levels = (today, after) => {
+const sum = (x) => x.reduce((t, v) => t + v, 0), T0 = sum(today), T1 = sum(after), pc = (x, t) => (100 * x / t).toFixed(1) + '%', f = (x) => x.toLocaleString('en-US'), top = Math.max(...today, ...after);
+const names = ['Below VP', 'Vice President', 'Executive Director', 'Managing Director'], up = (x) => x[1] + x[2] + x[3];
+return { rows: [3, 2, 1, 0].map((i) => ({ t: names[i], b: f(today[i]), a: f(after[i]), pb: pc(today[i], T0), pa: pc(after[i], T1), w: Math.max(1.5, 100 * after[i] / top) + '%', w0: Math.max(1.5, 100 * today[i] / top) + '%' })), total: { b: f(up(today)), a: f(up(after)), pb: pc(up(today), T0), pa: pc(up(after), T1) } };
+};
+const B = [
+['Retail Banking', 118000, 620, 41, 36, [['Branches', 14, ''], ['Cards and payments', 13, ''], ['Home lending', 9, '']]],
+['Investment Banking', 24000, 1310, 82, 88, [['Advisory', 47, 'Follows two years of senior hiring'], ['Capital markets', 41, '']]],
+['Markets', 28000, 1120, 76, 71, [['Trading', 38, ''], ['Sales', 33, '']]],
+['Wealth Management', 31000, 870, 49, 52, [['Advisors', 31, ''], ['Investments', 15, ''], ['Technology', 6, 'Includes Ines Duarte, nominated by David Okafor']]],
+['Corporate Functions', 99000, 1480, 79, 83, [['Finance and Risk', 39, ''], ['Operations', 27, ''], ['Legal, HR and others', 17, '']]]
+];
+const f = (x) => x.toLocaleString('en-US'), pc = (x, t) => (100 * x / t).toFixed(1) + '%';
+const kept = (b) => (S.held.includes(b[0]) ? 0 : b[4]), sum = (g) => B.reduce((t, b) => t + g(b), 0), n = sum(kept), md = sum((b) => b[2]);
+const today = [206100, 66000, 22500, md], after = [206100 - 4900, 66000 - 1460 + 4900, 22500 + 1460 - n, md + n], lev = levels(today, after);
+return { ...base, shape: lev.rows, officers: lev.total,
+askWhy: () => this.setState({ dOpen: true, dGone: false, dLog: [...S.dLog, { me: true, t: 'Why is Investment Banking higher?' }, { me: false, t: 'Mostly Advisory, with 47 of its 88 moves. Last January the business promoted 82.' }] }),
+rows: B.map((b) => { const on = S.open === b[0], held = S.held.includes(b[0]); return { t: b[0], md: f(b[2]), last: b[3], now: held ? 'Held' : b[4], s0: pc(b[2], b[1]), s1: pc(b[2] + kept(b), b[1]), on, turn: on ? 'rotate(180deg)' : 'none', bg: on ? tint : 'transparent', act: held ? 'Put back' : 'Send back', parts: b[5].map(([t, k, note]) => ({ t, n: k, note })), open: () => this.setState({ open: on ? '' : b[0] }), back: () => this.setState({ done: false, held: held ? S.held.filter((x) => x !== b[0]) : [...S.held, b[0]] }) }; }),
+tot: { md: f(md), last: sum((b) => b[3]), now: n, s0: pc(md, 300000), s1: pc(md + n, 300000) },
+todo: !S.done, done: S.done, sign: () => this.setState({ done: true }), signLabel: 'Sign off ' + n + ' moves', signed: S.done ? 'Signed today' : 'You, by 8 January',
+note: S.done ? n + ' moves signed off. HR closes each business on 11 January.' : S.held.length ? S.held.join(' and ') + (S.held.length > 1 ? ' go' : ' goes') + ' back to its leader.' : '' };
+}
+}
+</script>
+</body>
+</html>

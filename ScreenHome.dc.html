@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="--ac: {{accent}}; position: relative; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0B1F33; background: #FFFFFF; min-height: 1326px; display: flex; flex-direction: column">
+<dc-import name="Look" hint-size="0px,0px"></dc-import>
+<div style="width: 100%; max-width: 1360px; box-sizing: border-box; margin: 0 auto; padding: 32px clamp(16px, 4vw, 56px) 0; flex: 1; display: flex; flex-direction: column; gap: 36px">
+<section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 48px; padding-top: 2px"><div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 46px; line-height: 1.1; letter-spacing: -0.01em">{{heading}}</h1><p style="margin: 0; font-size: 16px; color: #4A5B6C">{{date}}</p></div></section>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px 72px">
+<section aria-label="Waiting for you" style="flex: 2 1 560px; min-width: 0; border-top: 1px solid #0B1F33"><sc-for list="{{ todo }}" as="t" hint-placeholder-count="4"><article style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding: 20px 0; border-bottom: 1px solid #E3E8ED"><div style="flex: 1 1 380px; min-width: 0"><h2 style="margin: 0; font-size: 18px; font-weight: 600">{{t.t}}</h2><p style="margin: 3px 0 0; color: #4A5B6C; text-wrap: pretty">{{t.p}}</p></div><div style="display: flex; align-items: center; gap: 24px"><span style="color: #4A5B6C; white-space: nowrap">{{t.due}}</span><a href="#todo" data-go="{{ t.go }}" data-s="{{ t.s }}" style="display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 132px; box-sizing: border-box; padding: 0 18px; border: 1px solid #0B1F33; border-radius: 4px; font-weight: 600; text-decoration: none; color: #0B1F33">{{t.act}}</a></div></article></sc-for></section>
+<section aria-label="dita insights" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 22px 26px 14px; background: {{tint}}; border-radius: 6px">
+<h2 style="margin: 0 0 14px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600"><span style="display: flex; color: {{accent}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M4.5 3.5h11a2 2 0 012 2v6.5a2 2 0 01-2 2H9.5L6 17v-3H4.5a2 2 0 01-2-2V5.5a2 2 0 012-2z"></path><path d="M6.5 7.500h7M6.5 10.500h4.5"></path></svg></span>dita insights</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px"><sc-for list="{{ notes }}" as="n" hint-placeholder-count="3"><li style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{n.t}}</strong><span style="color: #3E4F60; text-wrap: pretty">{{n.p}}</span><a href="#insight" data-go="{{ n.go }}" data-s="{{ n.s }}" data-who="{{ n.who }}" style="align-self: flex-start; display: flex; align-items: center; min-height: 40px; font-weight: 600; text-underline-offset: 3px">{{n.act}}</a></li></sc-for></ul>
+</section>
+</div>
+<section aria-label="Your talent year" style="display: flex; flex-direction: column; gap: 18px; padding-bottom: 96px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">Your talent year</h2>
+<div style="overflow-x: auto"><div style="min-width: 900px; position: relative"><div style="display: grid; grid-template-columns: 210px minmax(0, 1fr) 150px; font-size: 13px; color: #4A5B6C; padding-bottom: 8px"><span></span><div style="position: relative; height: 20px"><sc-for list="{{ months }}" as="m" hint-placeholder-count="12"><span style="position: absolute; left: {{ m.x }}; color: {{ m.c }}; font-weight: {{ m.w }}">{{m.t}}</span></sc-for></div><span></span></div>
+<sc-for list="{{ rows }}" as="y" hint-placeholder-count="10"><a href="#year" data-go="{{ y.go }}" style="display: grid; grid-template-columns: 210px minmax(0, 1fr) 150px; align-items: center; min-height: 44px; border-top: 1px solid #E3E8ED; text-decoration: none; color: {{ y.fg }}; cursor: {{ y.cur }}"><span style="font-weight: {{ y.wt }}; font-style: {{ y.fs }}">{{y.n}}</span><span aria-hidden="true" style="position: relative; display: block; height: 14px"><span style="position: absolute; top: {{ y.y }}; height: {{ y.h }}; border-radius: 3px; left: {{ y.x }}; width: {{ y.w }}; background: {{ y.bg }}"></span></span><span style="text-align: right; font-size: 14px; color: {{ y.sc }}; font-weight: {{ y.wt }}; font-style: {{ y.fs }}">{{y.st}}</span></a></sc-for>
+<div aria-hidden="true" style="position: absolute; left: {{ nowX }}; top: 22px; bottom: 0; border-left: 2px dashed #0B1F33"></div></div></div>
+</section>
+</div>
+<sc-if value="{{ dShow }}" hint-placeholder-val="{{ true }}">
+<div style="position: sticky; bottom: 0; z-index: 10; height: 0"><div style="position: absolute; right: 8px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px">
+<sc-if value="{{ dOpen }}" hint-placeholder-val="{{ false }}"><section class="rise" aria-label="Chat with dita" style="box-sizing: border-box; width: min(350px, calc(100vw - 48px)); background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 10px; box-shadow: 0 18px 50px rgba(11, 31, 51, 0.24); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; line-height: 1.5; color: #0B1F33">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 8px 8px 18px; border-bottom: 1px solid #E3E8ED"><div style="flex: 1"><strong style="font-weight: 600; font-size: 15px">dita</strong><br><span style="font-size: 13px; color: #4A5B6C">{{dCtx}}</span></div><button type="button" onClick="{{ hideDita }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; padding: 0 8px; font-size: 13px; color: #4A5B6C">Hide here</button><button type="button" onClick="{{ toggleDita }}" aria-label="Close chat" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; width: 44px; display: flex; align-items: center; justify-content: center; color: #4A5B6C"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></div>
+<div style="max-height: 300px; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ dLog }}" as="m" hint-placeholder-count="1"><p style="margin: 0; padding: 9px 13px; border-radius: 8px; max-width: 88%; align-self: {{ m.side }}; background: {{ m.bg }}; color: {{ m.fg }}; text-wrap: pretty">{{m.t}}</p></sc-for></div>
+<div style="padding: 0 18px 12px; display: flex; flex-direction: column; align-items: flex-start"><sc-for list="{{ dQs }}" as="k" hint-placeholder-count="3"><button type="button" onClick="{{ k.go }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; min-height: 36px; text-align: left; color: {{accent}}; font-weight: 500">{{k.q}}</button></sc-for></div>
+<div style="display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid #E3E8ED"><input type="text" aria-label="Message to dita" value="{{ dText }}" onChange="{{ dType }}" onKeyDown="{{ dKey }}" placeholder="Ask about this screen" style="font: inherit; color: #0B1F33; flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #AAB6C1; border-radius: 4px; background: #FFFFFF"><button type="button" onClick="{{ dSend }}" aria-label="Send to dita" style="font: inherit; width: 44px; min-height: 44px; border: 0; border-radius: 4px; background: #0B1F33; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></button></div>
+</section></sc-if>
+<div class="dita" style="position: relative"><button class="pill" type="button" onClick="{{ toggleDita }}" aria-label="ask dita" aria-expanded="{{ dOpen }}" style="font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 22px; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M4.5 3.5h11a2 2 0 012 2v6.5a2 2 0 01-2 2H9.5L6 17v-3H4.5a2 2 0 01-2-2V5.5a2 2 0 012-2z"></path><path d="M6.5 7.500h7M6.5 10.500h4.5"></path></svg><span class="lbl" aria-hidden="true">ask dita</span></button><button class="x" type="button" onClick="{{ hideDita }}" aria-label="Hide dita on this screen" style="position: absolute; right: -7px; top: -9px; width: 24px; height: 24px; padding: 0; border: 1px solid #C3CCD5; border-radius: 12px; background: #FFFFFF; color: #0B1F33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"></path></svg></button></div>
+</div></div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0E6B63","options":["#0E6B63","#1F4FA3","#7A3E8E","#8A5A00"]},"$preview":{"width":1360,"height":1326}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { dOpen: false, dGone: false, dLog: [], dText: '', ...(props.kept ?? {}), ...(props.force ?? {}) };
+}
+componentDidUpdate(prev) { if (this.props.force && this.props.force !== prev.force) this.setState({ ...this.props.force }); }
+componentDidMount() { this.props.ready?.('Home'); }
+componentWillUnmount() { const s = { ...this.state }; ["nq", "ne", "nu", "dOpen", "nom", "sub", "rq", "ag", "note", "panel", "hp", "hm", "step", "ck", "cas", "force"].forEach((k) => delete s[k]); this.props.keep?.('Home', s); }
+
+ctx() { return "Reading: your week"; }
+hello() { return "Good morning. I have read everything waiting for you. Where shall we start?"; }
+qs() {
+const S = this.state;
+return this.props.when === 'feb' ? [
+{ q: 'Which goals should I cascade first?', also: 'start priority', a: 'Opening an account in one day. Three of your teams share it, and Technology is waiting on it.', go: () => this.props.go?.('Cascade') },
+{ q: 'Who has not sent me goals yet?', also: 'missing late directs', a: 'Omar, Stephen and Lena. They have until 26 February, and I have drafted a reminder.' },
+{ q: 'What came over from last year?', also: 'carry forward 2026', a: 'Every 2026 goal and check-in, and the eight open focus areas on your team.' }
+] : [
+{ q: 'What should I do first?', a: 'Final ratings. They are due Friday, and your promotions and reviews both build on them.' },
+{ q: 'What changed since last week?', a: 'HR finished 13 of 14 promotion checks, and three more people sent feedback about your team.' },
+{ q: 'How long will the reviews take?', also: 'time writing', a: 'About 20 minutes each at your pace so far. I have gathered evidence for all five.' }
+];
+}
+shell() {
+const S = this.state, accent = this.props.accent ?? '#0E6B63';
+const mix = (n) => 'color-mix(in srgb, ' + accent + ' ' + n + '%, white)';
+const qs = this.qs(), asked = S.dLog.filter((m) => m.me).map((m) => m.t);
+const say = (q) => {
+const words = (s) => s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+const hit = qs.map((k) => ({ k, n: k.q === q ? 99 : words(q).filter((w) => words(k.q + ' ' + (k.also ?? '')).includes(w)).length })).sort((a, b) => b.n - a.n)[0];
+const ok = hit && hit.n > 1;
+this.setState({ dText: '', dLog: [...S.dLog, { me: true, t: q }, { me: false, t: ok ? hit.k.a : 'This sample can only answer the questions listed below.' }] });
+if (ok && hit.k.go) hit.k.go();
+};
+return {
+accent, tint: mix(11), mid: mix(32),
+dShow: !S.dGone, dGone: S.dGone, dOpen: S.dOpen, toggleDita: () => this.setState({ dOpen: !S.dOpen }), hideDita: () => this.setState({ dGone: true, dOpen: false }), showDita: () => this.setState({ dGone: false, whoOpen: false }),
+dCtx: this.ctx(), dText: S.dText, dType: (e) => this.setState({ dText: e.target.value }), dSend: () => { if (S.dText.trim()) say(S.dText.trim()); }, dKey: (e) => { if (e.key === 'Enter' && S.dText.trim()) say(S.dText.trim()); },
+dLog: [{ me: false, t: this.hello() }, ...S.dLog].map((m) => ({ t: m.t, side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#0B1F33' : '#F0F3F6', fg: m.me ? '#FFFFFF' : '#0B1F33' })),
+dQs: qs.filter((k) => !asked.includes(k.q)).slice(0, 3).map((k) => ({ q: k.q, go: () => say(k.q) }))
+};
+}
+renderVals() {
+const S = this.state, base = this.shell(), { accent, tint, mid } = base;
+const D = {"dec": {"date": "Monday 14 December", "now": 0.9159999999999999, "m": 11, "rows": [{"n": "Goal setting", "st": "2027 opens 4 January", "k": "next", "go": "Goals", "x": "0.00%", "w": "16.00%", "h": "14px", "y": "0px"}, {"n": "Feedback", "st": "Always open", "k": "open", "go": "Feedback", "x": "0.00%", "w": "100.00%", "h": "4px", "y": "5px"}, {"n": "Goal check-ins", "st": "Open", "k": "open", "go": "Goals", "x": "8.00%", "w": "84.80%", "h": "4px", "y": "5px"}, {"n": "Promotion nominations", "st": "Done", "k": "done", "go": "Promote", "x": "16.00%", "w": "64.00%", "h": "14px", "y": "0px"}, {"n": "Mid-year ratings", "st": "Done", "k": "done", "go": "Calibrate", "x": "24.00%", "w": "24.00%", "h": "14px", "y": "0px"}, {"n": "Upward feedback", "st": "Done", "k": "done", "go": "Feedback", "x": "64.00%", "w": "16.00%", "h": "14px", "y": "0px"}, {"n": "Self-evaluations", "st": "Done", "k": "done", "go": "Evaluate", "x": "80.40%", "w": "10.40%", "h": "14px", "y": "0px"}, {"n": "Final ratings", "st": "Due 18 December", "k": "open", "go": "Calibrate", "x": "82.40%", "w": "11.20%", "h": "14px", "y": "0px"}, {"n": "Promotion review", "st": "Due 22 December", "k": "open", "go": "Promote", "x": "88.00%", "w": "10.64%", "h": "14px", "y": "0px"}, {"n": "Review writing", "st": "Due 15 January", "k": "open", "go": "Evaluate", "x": "91.36%", "w": "8.64%", "h": "14px", "y": "0px"}], "todo": [["cal", "Final ratings", "The spread is close to 15 / 80 / 5. For three people, the evidence and the rating point different ways.", "Friday", "Calibrate", "Calibrate", ""], ["pro", "Promotions for January", "14 people, up from 13 last year. Two still need a third sponsor.", "22 December", "Promote", "Promote", ""], ["spo", "Sponsor request", "Carla Mendes would like you to sponsor Rachel Kim for Managing Director in 2028.", "This month", "Respond", "Sponsor", ""], ["rev", "Year-end reviews", "Three of eight are written. Evidence is gathered for the other five.", "15 January", "Evaluate", "Evaluate", ""]], "note": [["You meet Amanda at 3:00", "She closed both focus areas this year. Her component library moved to Q1.", "Read her E360", "Profile", "", "amanda"], ["Two people need more feedback", "Claire and Omar have heard only from colleagues this year.", "Solicit feedback", "Solicit", "{\"about\":[\"claire\",\"omar\"],\"from\":null,\"extra\":[],\"goals\":[],\"find\":\"\",\"sent\":false}", ""], ["A firm objective has no owner", "Nobody in your organization has a goal for putting AI to work.", "Set and cascade goals", "Cascade", "", ""]]}, "feb": {"date": "Monday 1 February", "now": 0.08, "m": 1, "rows": [{"n": "Goal setting", "st": "Due 26 February", "k": "open", "go": "Goals", "x": "0.00%", "w": "16.00%", "h": "14px", "y": "0px"}, {"n": "Feedback", "st": "Always open", "k": "open", "go": "Feedback", "x": "0.00%", "w": "100.00%", "h": "4px", "y": "5px"}, {"n": "Goal check-ins", "st": "Open", "k": "open", "go": "Goals", "x": "8.00%", "w": "84.80%", "h": "4px", "y": "5px"}, {"n": "Promotion nominations", "st": "Opens in March", "k": "next", "go": "", "x": "16.00%", "w": "64.00%", "h": "14px", "y": "0px"}, {"n": "Mid-year ratings", "st": "Opens in April", "k": "next", "go": "", "x": "24.00%", "w": "24.00%", "h": "14px", "y": "0px"}, {"n": "Upward feedback", "st": "Opens in September", "k": "next", "go": "", "x": "64.00%", "w": "16.00%", "h": "14px", "y": "0px"}, {"n": "Self-evaluations", "st": "Opens in November", "k": "next", "go": "", "x": "80.40%", "w": "10.40%", "h": "14px", "y": "0px"}, {"n": "Final ratings", "st": "Opens in November", "k": "next", "go": "", "x": "82.40%", "w": "11.20%", "h": "14px", "y": "0px"}, {"n": "Promotion review", "st": "Opens in December", "k": "next", "go": "", "x": "88.00%", "w": "10.64%", "h": "14px", "y": "0px"}, {"n": "Review writing", "st": "Opens in December", "k": "next", "go": "", "x": "91.36%", "w": "8.64%", "h": "14px", "y": "0px"}], "todo": [["cas", "2027 goals for your organization", "Two goals are drafted. They would reach 232 of your 240 people.", "12 February", "Cascade", "Cascade", ""], ["agr", "Your directs’ goals", "Five of eight have sent you theirs. Omar, Stephen and Lena are still writing.", "26 February", "Goals", "Goals", ""], ["giv", "Feedback request", "Mei would like your view on how the launch went.", "This week", "Give", "Give", ""]], "note": [["You meet Amanda at 3:00", "Coaching and Delegation would both fit her 2027 goals.", "Read her E360", "Profile", "", "amanda"], ["A firm objective has no owner", "Nobody in your organization has a goal for putting AI to work.", "Set and cascade goals", "Cascade", "", ""], ["Two goals look alike", "Core Engineering and Security both plan to test recovery. One could lead.", "See their goals", "Goals", "{\"scope\":\"Your directs\"}", ""]]}}[this.props.when ?? 'dec'], feb = this.props.when === 'feb', MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const d = this.props.shared ?? {}, left = 2 - (d.ratings ? 1 : 0) - (d.promotions ? 1 : 0);
+const due = { cal: d.ratings ? 'Signed off' : '', pro: d.promotions ? 'Approved' : '', spo: d.sponsor ? 'Answered' : '' };
+return { ...base, date: D.date, heading: feb ? 'Goals are open until 26 February' : [left === 2 ? 'Two sign-offs' : left === 1 ? 'One sign-off' : '', 'five reviews'].filter(Boolean).join(' and ').replace(/^f/, 'F') + ' to go',
+todo: D.todo.map(([k, t, p, du, act, go, s]) => ({ t, p, due: due[k] || du, act, go, s })), notes: D.note.map(([t, p, act, go, s, who]) => ({ t, p, act, go, s, who })),
+months: MON.map((t, i) => ({ t, x: i / 12.5 * 100 + '%', c: i === D.m ? '#0B1F33' : '#4A5B6C', w: i === D.m ? 600 : 400 })), nowX: 'calc(210px + (100% - 360px) * ' + D.now.toFixed(4) + ')',
+rows: D.rows.map((y) => { const on = y.k === 'open', soon = y.k === 'next' && feb; return { ...y, wt: on ? 600 : 400, fs: soon ? 'italic' : 'normal', fg: soon ? '#5F6E7C' : '#0B1F33', cur: y.go ? 'pointer' : 'default', sc: on ? accent : '#4A5B6C', bg: on ? accent : soon ? '#DCE3E9' : mid }; }) };
+}
+}
+</script>
+</body>
+</html>

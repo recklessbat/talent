@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Promote: a sponsor's form</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="--ac: {{accent}}; position: relative; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0B1F33; background: #FFFFFF; min-height: 786px; display: flex; flex-direction: column">
+<dc-import name="Look" hint-size="0px,0px"></dc-import>
+<div style="width: 100%; max-width: 1360px; box-sizing: border-box; margin: 0 auto; padding: 32px clamp(16px, 4vw, 56px) 0; flex: 1; display: flex; flex-direction: column; gap: 30px">
+<a href="#Promote" data-go="Promote" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: -26px; text-decoration: none; color: #4A5B6C"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M8 2L4 6l4 4"></path></svg>Promotions</a><section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 48px; padding-top: 2px"><div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 46px; line-height: 1.1; letter-spacing: -0.01em">Would you sponsor Rachel Kim?</h1><p style="margin: 0; font-size: 16px; color: #4A5B6C">Executive Director to Managing Director, January 2028. Nominated by Carla Mendes.</p></div></section>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 44px 80px; padding-bottom: 100px">
+<section aria-label="Your form" style="flex: 1.3 1 500px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<sc-if value="{{ writing }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600">How do you know her?</span><div role="group" aria-label="How you know Rachel" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ rels }}" as="g" hint-placeholder-count="4"><button type="button" onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="font: inherit; color: {{ g.fg }}; background: {{ g.bg }}; border: 1px solid {{ g.bd }}; border-radius: 22px; min-height: 44px; padding: 0 16px; cursor: pointer">{{g.t}}</button></sc-for></div></div><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600">Strengths, up to three</span><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ good }}" as="g" hint-placeholder-count="4"><button type="button" onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="font: inherit; color: {{ g.fg }}; background: {{ g.bg }}; border: 1px solid {{ g.bd }}; border-radius: 22px; min-height: 44px; padding: 0 16px; cursor: pointer">{{g.t}}</button></sc-for></div></div><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600">Could develop, up to three</span><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ grow }}" as="g" hint-placeholder-count="4"><button type="button" onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="font: inherit; color: {{ g.fg }}; background: {{ g.bg }}; border: 1px solid {{ g.bd }}; border-radius: 22px; min-height: 44px; padding: 0 16px; cursor: pointer">{{g.t}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="spn" style="font-weight: 600">Anything to add? <span style="font-weight: 400; color: #4A5B6C">Optional</span></label><textarea id="spn" rows="3" value="{{ text }}" onChange="{{ type }}" style="font: inherit; font-size: 16px; line-height: 1.6; color: #0B1F33; box-sizing: border-box; width: 100%; padding: 14px 16px; border: 1px solid #AAB6C1; border-radius: 4px; background: #FFFFFF; resize: vertical"></textarea><p style="margin: 0; font-size: 14px; color: #4A5B6C">Carla, reviewing leaders and HR will read this. Rachel will not.</p></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><button type="button" onClick="{{ yes }}" style="font: inherit; font-weight: 600; color: #FFFFFF; background: {{accent}}; border: 0; border-radius: 4px; min-height: 48px; padding: 0 26px; cursor: pointer">Confirm sponsorship</button><button type="button" onClick="{{ no }}" style="font: inherit; font-weight: 600; color: #0B1F33; background: #FFFFFF; border: 1px solid #0B1F33; border-radius: 4px; min-height: 48px; padding: 0 22px; cursor: pointer">Decline</button></div></div></sc-if>
+<sc-if value="{{ answered }}" hint-placeholder-val="{{ false }}"><div role="status" class="rise" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px"><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">{{resT}}</h2><p style="margin: 0; font-size: 16px; text-wrap: pretty">{{resP}}</p><button type="button" onClick="{{ again }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; color: #0B1F33; text-decoration: underline; text-underline-offset: 3px">Change my answer</button></div></sc-if></section>
+<section aria-label="The case" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; padding: 24px 28px; background: #F5F7F9; border-radius: 6px"><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.25">Carla’s case</h2><p style="margin: 0; font-size: 16px; line-height: 1.6; text-wrap: pretty">Rachel brought four advisor teams onto one client plan and grew assets by 14% in two years.</p><div><strong style="font-weight: 600">At the next level</strong><p style="margin: 2px 0 0; text-wrap: pretty">Lead Wealth Advisory for the East Coast.</p></div><div><strong style="font-weight: 600">What you have worked on together</strong><p style="margin: 2px 0 0; text-wrap: pretty">Client reporting, this year. The advisor home page, in 2025.</p></div><div><strong style="font-weight: 600">Other sponsors</strong><p style="margin: 2px 0 0">Robert Hale, Operations. Confirmed.<br>Grant Ellis, Security Operations. Asked.</p></div></section></div>
+</div>
+<sc-if value="{{ dShow }}" hint-placeholder-val="{{ true }}">
+<div style="position: sticky; bottom: 0; z-index: 10; height: 0"><div style="position: absolute; right: 8px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px">
+<sc-if value="{{ dOpen }}" hint-placeholder-val="{{ false }}"><section class="rise" aria-label="Chat with dita" style="box-sizing: border-box; width: min(350px, calc(100vw - 48px)); background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 10px; box-shadow: 0 18px 50px rgba(11, 31, 51, 0.24); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; line-height: 1.5; color: #0B1F33">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 8px 8px 18px; border-bottom: 1px solid #E3E8ED"><div style="flex: 1"><strong style="font-weight: 600; font-size: 15px">dita</strong><br><span style="font-size: 13px; color: #4A5B6C">{{dCtx}}</span></div><button type="button" onClick="{{ hideDita }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; padding: 0 8px; font-size: 13px; color: #4A5B6C">Hide here</button><button type="button" onClick="{{ toggleDita }}" aria-label="Close chat" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; width: 44px; display: flex; align-items: center; justify-content: center; color: #4A5B6C"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></div>
+<div style="max-height: 300px; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ dLog }}" as="m" hint-placeholder-count="1"><p style="margin: 0; padding: 9px 13px; border-radius: 8px; max-width: 88%; align-self: {{ m.side }}; background: {{ m.bg }}; color: {{ m.fg }}; text-wrap: pretty">{{m.t}}</p></sc-for></div>
+<div style="padding: 0 18px 12px; display: flex; flex-direction: column; align-items: flex-start"><sc-for list="{{ dQs }}" as="k" hint-placeholder-count="3"><button type="button" onClick="{{ k.go }}" style="font: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; min-height: 36px; text-align: left; color: {{accent}}; font-weight: 500">{{k.q}}</button></sc-for></div>
+<div style="display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid #E3E8ED"><input type="text" aria-label="Message to dita" value="{{ dText }}" onChange="{{ dType }}" onKeyDown="{{ dKey }}" placeholder="Ask about this screen" style="font: inherit; color: #0B1F33; flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #AAB6C1; border-radius: 4px; background: #FFFFFF"><button type="button" onClick="{{ dSend }}" aria-label="Send to dita" style="font: inherit; width: 44px; min-height: 44px; border: 0; border-radius: 4px; background: #0B1F33; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></button></div>
+</section></sc-if>
+<div class="dita" style="position: relative"><button class="pill" type="button" onClick="{{ toggleDita }}" aria-label="ask dita" aria-expanded="{{ dOpen }}" style="font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 22px; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="flex: none"><path d="M4.5 3.5h11a2 2 0 012 2v6.5a2 2 0 01-2 2H9.5L6 17v-3H4.5a2 2 0 01-2-2V5.5a2 2 0 012-2z"></path><path d="M6.5 7.500h7M6.5 10.500h4.5"></path></svg><span class="lbl" aria-hidden="true">ask dita</span></button><button class="x" type="button" onClick="{{ hideDita }}" aria-label="Hide dita on this screen" style="position: absolute; right: -7px; top: -9px; width: 24px; height: 24px; padding: 0; border: 1px solid #C3CCD5; border-radius: 12px; background: #FFFFFF; color: #0B1F33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" style="flex: none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"></path></svg></button></div>
+</div></div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1F4FA3","options":["#0E6B63","#1F4FA3","#7A3E8E","#8A5A00"]},"$preview":{"width":1360,"height":786}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { dOpen: false, dGone: false, dLog: [], dText: '', rel: 'Partner', good: ['Client focus', 'Influence'], grow: ['Delegation'], text: '', ans: '', ...(props.kept ?? {}), ...(props.force ?? {}) };
+}
+componentDidUpdate(prev) { if (this.props.force && this.props.force !== prev.force) this.setState({ ...this.props.force }); }
+componentDidMount() { this.props.ready?.('Sponsor'); }
+componentWillUnmount() { const s = { ...this.state }; ["nq", "ne", "nu", "dOpen", "nom", "sub", "rq", "ag", "note", "panel", "hp", "hm", "step", "ck", "cas", "force"].forEach((k) => delete s[k]); this.props.keep?.('Sponsor', s); }
+
+ctx() { return "Reading: this request"; }
+hello() { return "I can remind you what you have worked on together. The answer is yours."; }
+qs() {
+const S = this.state;
+return [
+{ q: 'Remind me what we worked on', also: 'together history', a: 'Client reporting this year, and the advisor home page in 2025. She gave you feedback twice, both times about pace.' },
+{ q: 'What does a sponsor commit to?', also: 'mean role', a: 'Standing behind the nomination when leaders review it. You may be asked one or two questions in December.' },
+{ q: 'What happens if I decline?', also: 'no refuse', a: 'Carla sees that you declined. Rachel is not told, and no reason is asked for.' }
+];
+}
+shell() {
+const S = this.state, accent = this.props.accent ?? '#1F4FA3';
+const mix = (n) => 'color-mix(in srgb, ' + accent + ' ' + n + '%, white)';
+const qs = this.qs(), asked = S.dLog.filter((m) => m.me).map((m) => m.t);
+const say = (q) => {
+const words = (s) => s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+const hit = qs.map((k) => ({ k, n: k.q === q ? 99 : words(q).filter((w) => words(k.q + ' ' + (k.also ?? '')).includes(w)).length })).sort((a, b) => b.n - a.n)[0];
+const ok = hit && hit.n > 1;
+this.setState({ dText: '', dLog: [...S.dLog, { me: true, t: q }, { me: false, t: ok ? hit.k.a : 'This sample can only answer the questions listed below.' }] });
+if (ok && hit.k.go) hit.k.go();
+};
+return {
+accent, tint: mix(11), mid: mix(32),
+dShow: !S.dGone, dGone: S.dGone, dOpen: S.dOpen, toggleDita: () => this.setState({ dOpen: !S.dOpen }), hideDita: () => this.setState({ dGone: true, dOpen: false }), showDita: () => this.setState({ dGone: false, whoOpen: false }),
+dCtx: this.ctx(), dText: S.dText, dType: (e) => this.setState({ dText: e.target.value }), dSend: () => { if (S.dText.trim()) say(S.dText.trim()); }, dKey: (e) => { if (e.key === 'Enter' && S.dText.trim()) say(S.dText.trim()); },
+dLog: [{ me: false, t: this.hello() }, ...S.dLog].map((m) => ({ t: m.t, side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#0B1F33' : '#F0F3F6', fg: m.me ? '#FFFFFF' : '#0B1F33' })),
+dQs: qs.filter((k) => !asked.includes(k.q)).slice(0, 3).map((k) => ({ q: k.q, go: () => say(k.q) }))
+};
+}
+renderVals() {
+const S = this.state, base = this.shell(), { accent, tint, mid } = base;
+const chip = (key, terms, max = 3) => terms.map((t) => { const on = S[key].includes(t); return { t, on, bg: on ? '#0B1F33' : '#FFFFFF', fg: on ? '#FFFFFF' : '#0B1F33', bd: on ? '#0B1F33' : '#7D8C9A', pick: () => this.setState({ [key]: on ? S[key].filter((x) => x !== t) : S[key].length < max ? [...S[key], t] : S[key] }) }; });
+const RE = ['Client', 'Partner', 'Advisor or mentor', 'Colleague'];
+return { ...base, writing: S.ans === '', answered: S.ans !== '', rels: RE.map((t) => { const on = S.rel === t; return { t, on, bg: on ? accent : '#FFFFFF', fg: on ? '#FFFFFF' : '#0B1F33', bd: on ? accent : '#7D8C9A', pick: () => this.setState({ rel: t }) }; }), good: chip('good', ['Commercial judgment', 'Client focus', 'Influence', 'Communication', 'Developing others', 'Planning', 'Other']), grow: chip('grow', ['Delegation', 'Simplification', 'Coaching', 'Speaking up', 'Prioritization', 'Other']),
+text: S.text, type: (e) => this.setState({ text: e.target.value }), yes: () => { this.setState({ ans: 'yes' }); this.props.share?.({ sponsor: 'yes' }); }, no: () => { this.setState({ ans: 'no' }); this.props.share?.({ sponsor: 'no' }); }, again: () => this.setState({ ans: '' }),
+resT: S.ans === 'yes' ? 'You are sponsoring Rachel' : 'You declined', resP: S.ans === 'yes' ? 'Carla can see it now. You can change your form until October 2027.' : 'Carla will see that you declined. Nobody will ask you why.' };
+}
+}
+</script>
+</body>
+</html>

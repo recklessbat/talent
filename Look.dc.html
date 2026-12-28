@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shared look</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B1F33}a:hover{color:var(--ac,#0E6B63)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #0B1F33;outline-offset:2px}
+@media (max-width: 760px){.bar{position:relative!important}}
+.dita .pill{border:1px solid #C3CCD5;background:rgba(255,255,255,.94);color:#3E4F60;padding:0 11px;transition:background-color .18s ease,color .18s ease}
+.dita .lbl{display:inline-block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .2s ease,opacity .18s ease,margin .2s ease}
+.dita .x{opacity:0;pointer-events:none;transition:opacity .15s ease}
+.dita:hover .pill,.dita:focus-within .pill{background:#0B1F33;color:#FFFFFF;border-color:#0B1F33}
+.dita:hover .lbl,.dita:focus-within .lbl{max-width:80px;opacity:1;margin:0 5px 0 8px}
+.dita:hover .x,.dita:focus-within .x{opacity:1;pointer-events:auto}
+@media (hover:none){.dita .x{display:none!important}}
+.rise{animation:rise .2s ease-out}
+@keyframes rise{from{transform:translateY(14px)}}
+.settle{transition:width .18s ease,height .18s ease,background-color .18s ease,box-shadow .18s ease}
+@media (prefers-reduced-motion: reduce){.rise{animation:none}.settle,.dita *{transition:none!important}}
+.mg{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:-4px 0;vertical-align:middle;border-radius:12px;cursor:default}
+.mg::before{content:'';width:8px;height:8px;border-radius:4px;background:var(--ac,#0E6B63)}
+.mg .tip{position:absolute;z-index:6;left:26px;top:50%;transform:translateY(-50%);padding:9px 15px;border-radius:6px;background:#0B1F33;color:#FFFFFF;font-size:13px;line-height:1.55;font-weight:400;white-space:nowrap;text-align:left;box-shadow:0 8px 24px rgba(11,31,51,.24);opacity:0;visibility:hidden;transition:opacity .12s ease}
+.mg .tip b{display:inline-block;min-width:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.mg:hover .tip,.mg:focus .tip{opacity:1;visibility:visible}
+.e3:hover{border-color:var(--ac,#0E6B63)!important}
+.lev{container-type:inline-size}
+@container (max-width:600px){.lev:has(em) .bar{display:none}.lev .ln:has(em){grid-template-columns:minmax(0,1fr) 68px 58px 116px!important}}
+@container (max-width:480px){.lev .bar{display:none}.lev .ln:not(:has(em)){grid-template-columns:minmax(0,1fr) 138px 112px!important}}
+.roster{border-collapse:separate;border-spacing:0;overflow:clip}
+.roster thead th{border-bottom:1px solid #0B1F33}
+.roster td,.roster tbody th{border-bottom:1px solid #E3E8ED}
+.stk{position:sticky;left:0;z-index:1}.stk.s2{left:40px}thead .stk{background:#FFFFFF}.stk:hover,.stk:focus-within{z-index:2}.cols{width:680px}.colg{columns:3;column-gap:30px}.colg fieldset{margin-bottom:16px!important}
+@media (max-width:760px){.stk{position:static}.cols{width:calc(100vw - 32px)!important;box-sizing:border-box;right:auto!important;left:0}.colg{columns:2;column-gap:16px}}
+.panel{animation:slide .2s ease-out;position:sticky;top:73px;height:calc(100vh - 73px);max-height:100%}
+@media (max-width: 760px){.panel{top:0;height:100vh}}
+@keyframes slide{from{transform:translateX(40px)}}
+@media (prefers-reduced-motion: reduce){.panel{animation:none}}
+.dt{border-collapse:separate;border-spacing:0;overflow:clip}
+.q5h,.q5{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,86px) 104px;align-items:center;margin:0;padding:0;border:0;min-width:0}
+.q5h{padding-bottom:10px;border-bottom:1px solid #0B1F33;font-size:13px;line-height:1.3;color:#4A5B6C;text-align:center;align-items:end}
+.q5{border-bottom:1px solid #E3E8ED;padding:7px 0}
+.q5h>span:last-child,.q5>button:nth-of-type(6){border-left:1px solid #E3E8ED}
+.q5t{font-size:16px;padding-right:20px}
+.q5e{display:none}
+@media (max-width:760px){.q5h{display:none}.q5{grid-template-columns:repeat(6,minmax(0,1fr));padding:16px 0 12px}.q5t{grid-column:1/-1;padding:0 0 6px}.q5e{grid-column:1/-1;display:grid;grid-template-columns:2fr 3fr 1fr;font-size:13px;color:#4A5B6C}.q5e span:nth-child(2){text-align:right}.q5e span:last-child{text-align:center}}
+.grow{field-sizing:content;min-height:154px}
+</style>
+</helmet>
+<span hidden=""></span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":400,"height":200}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
