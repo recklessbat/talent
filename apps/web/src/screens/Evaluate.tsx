@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { RATINGS, type RatingValue } from '@talent/core';
 import type { DraftState, Drafted, EvaluateHome, FeedbackItem, Focus, GoalView, Readout, ReviewPage, Scope, SelfPage } from '@talent/api/contract';
-import { longDate, send, shortDate, useAct, useGet, useTitle } from '../api.ts';
+import { longDate, send, shortDate, useAct, useAddress, useGet, useTitle } from '../api.ts';
 import { Expand, Notes } from '../forms.tsx';
 import { Empty, Foot, Loading, ManagerDot, Popup, Rate, SeenBy, Suggestion, Trouble, UpwardBars } from '../parts.tsx';
 import { PickRating } from './Calibrate.tsx';
@@ -14,10 +14,7 @@ const SCOPE: Record<Scope, string> = { directs: 'Your directs', organization: 'Y
 
 export function Evaluate() {
   useTitle('Evaluate');
-  const [q, setQ] = useSearchParams();
-  const [text, setText] = useState(q.get('q') ?? '');
-  const set = (next: Record<string, string | null>) => setQ((was) => { const n = new URLSearchParams(was); if (!('page' in next)) n.delete('page'); for (const [k, v] of Object.entries(next)) v ? n.set(k, v) : n.delete(k); return n; }, { replace: true });
-  useEffect(() => { const t = setTimeout(() => { if (text !== (q.get('q') ?? '')) set({ q: text.trim() || null }); }, 220); return () => clearTimeout(t); }, [text]);
+  const { q, set, text, setText } = useAddress();
   const { data, problem, reload } = useGet<EvaluateHome>(`/api/evaluate?${q}`);
   const { act, trouble } = useAct();
   if (problem) return <Trouble problem={problem} again={reload} />;

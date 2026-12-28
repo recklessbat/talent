@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 export class Problem extends Error {
   status: number;
@@ -22,6 +23,23 @@ export function useAct() {
     try { return await work(); } catch (e) { setTrouble(e instanceof Problem ? e.message : 'That did not work. Try again.'); return undefined; } finally { setBusy(false); }
   }, []);
   return { act, busy, trouble, clear: () => setTrouble(undefined) };
+}
+
+/**
+ * Filters, sorts and pages live in the address, so a link brings back the same view.
+ * Every change starts from the address as it is now, not as it was when the screen was drawn. Otherwise a search that lands a moment later wipes out a filter picked in between.
+ */
+export function useAddress() {
+  const [q, setQ] = useSearchParams();
+  const [text, setText] = useState(q.get('q') ?? '');
+  const set = (next: Record<string, string | null>, replace = true) => {
+    const n = new URLSearchParams(window.location.search);
+    if (!('page' in next)) n.delete('page');
+    for (const [k, v] of Object.entries(next)) v ? n.set(k, v) : n.delete(k);
+    setQ(n, { replace });
+  };
+  useEffect(() => { const t = setTimeout(() => { if (text.trim() !== (new URLSearchParams(window.location.search).get('q') ?? '')) set({ q: text.trim() || null }); }, 220); return () => clearTimeout(t); }, [text]);
+  return { q, set, text, setText };
 }
 
 export interface Loaded<T> { data: T | undefined; problem: Problem | undefined; reload: () => void; put: (next: T) => void }

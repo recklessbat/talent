@@ -36,6 +36,20 @@ test('the roster searches, filters, sorts and keeps its place in the address', a
   await expect(page.getByRole('heading', { name: 'Nobody matches' })).toBeVisible();
 });
 
+test('a filter picked while a search is still on its way is kept', async ({ page }) => {
+  await as(page, DAVID);
+  await page.goto('/explore?scope=organization');
+  await expect(page.getByText('240 people, showing 1 to 25')).toBeVisible();
+  await page.evaluate(() => {
+    const box = document.querySelector<HTMLInputElement>('input[type=search]')!, level = document.querySelector<HTMLSelectElement>('select')!;
+    const put = (el: HTMLElement, proto: object, value: string, event: string) => { Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value); el.dispatchEvent(new Event(event, { bubbles: true })); };
+    put(box, HTMLInputElement.prototype, 'a', 'input');
+    setTimeout(() => put(level, HTMLSelectElement.prototype, 'Vice President', 'change'), 60);
+  });
+  await expect(page).toHaveURL(/q=a/);
+  await expect(page).toHaveURL(/level=Vice/);
+});
+
 test('an employee sees their own lenses and nobody else’s page', async ({ page }) => {
   await as(page, AMANDA);
   await page.goto('/');

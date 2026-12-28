@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import type { Roster, Scope, SORTS } from '@talent/api/contract';
-import { COUNTRY, monthYear, useGet, useTitle } from '../api.ts';
+import { COUNTRY, monthYear, useAddress, useGet, useTitle } from '../api.ts';
 import { Empty, Foot, Loading, ManagerDot, Rate, Trouble } from '../parts.tsx';
 
 const SCOPE: Record<Scope, string> = { directs: 'Your directs', organization: 'Your organization', coverage: 'Your coverage' };
@@ -10,10 +9,7 @@ const WHY: Record<string, string> = { promotion: 'Promoted', hire: 'Hired' };
 
 export function Explore() {
   useTitle('Explore');
-  const [q, setQ] = useSearchParams();
-  const [text, setText] = useState(q.get('q') ?? '');
-  const set = (next: Record<string, string | null>) => setQ((was) => { const n = new URLSearchParams(was); if (!('page' in next)) n.delete('page'); for (const [k, v] of Object.entries(next)) v ? n.set(k, v) : n.delete(k); return n; }, { replace: true });
-  useEffect(() => { const t = setTimeout(() => { if (text !== (q.get('q') ?? '')) set({ q: text.trim() || null }); }, 220); return () => clearTimeout(t); }, [text]);
+  const { q, set, text, setText } = useAddress();
   const { data, problem, reload } = useGet<Roster>(`/api/roster?${q}`);
   const scope = (q.get('scope') as Scope | null) ?? data?.scopes[0];
   const sort = (q.get('sort') as Sort | null) ?? 'name', dir = q.get('dir') === 'desc' ? 'desc' : 'asc';

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { RATINGS, SHORT, type RatingValue } from '@talent/core';
 import type { CalibratePage, CalibrateRow, Counts, Look, Scope, SignPage } from '@talent/api/contract';
-import { COUNTRY, longDate, send, shortDate, useAct, useGet, useTitle } from '../api.ts';
+import { COUNTRY, longDate, send, shortDate, useAct, useAddress, useGet, useTitle } from '../api.ts';
 import { Chain, Empty, Foot, Loading, ManagerDot, Popup, Rate, Spread, Trouble } from '../parts.tsx';
 
 const SCOPE: Record<Scope, string> = { directs: 'Your directs', organization: 'Your organization', coverage: 'Your coverage' };
@@ -19,10 +19,8 @@ const Groups = ({ of, data }: { of: 'what' | 'how'; data: CalibratePage }) => <u
 
 export function Calibrate() {
   useTitle('Calibrate');
-  const [q, setQ] = useSearchParams();
-  const [text, setText] = useState(q.get('q') ?? ''), [chosen, setChosen] = useState<Set<number>>(new Set()), [mine, setMine] = useState(0), [said, say] = useState(''), [look, setLook] = useState<Look>();
-  const set = (next: Record<string, string | null>) => setQ((was) => { const n = new URLSearchParams(was); if (!('page' in next)) n.delete('page'); for (const [k, v] of Object.entries(next)) v ? n.set(k, v) : n.delete(k); return n; }, { replace: true });
-  useEffect(() => { const t = setTimeout(() => { if (text !== (q.get('q') ?? '')) set({ q: text.trim() || null }); }, 220); return () => clearTimeout(t); }, [text]);
+  const { q, set, text, setText } = useAddress();
+  const [chosen, setChosen] = useState<Set<number>>(new Set()), [mine, setMine] = useState(0), [said, say] = useState(''), [look, setLook] = useState<Look>();
   const { data, problem, reload, put } = useGet<CalibratePage>(`/api/calibrate?${q}`);
   const { act, busy, trouble } = useAct();
   // Several people calibrate together, so everyone's screen keeps up by itself.
