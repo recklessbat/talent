@@ -398,7 +398,7 @@
   },
   {
     "id": "review-coverage",
-    "says": "Leaders and HR see manager reviews of people they cover.",
+    "says": "Leaders and HR read a review once it is submitted.",
     "layer": "data",
     "action": "review.read",
     "who": [
@@ -407,7 +407,10 @@
     ],
     "effect": "allow",
     "owner": "HR policy",
-    "from": "2026-01-01"
+    "from": "2026-01-01",
+    "when": {
+      "submitted": true
+    }
   },
   {
     "id": "review-released",
@@ -1038,6 +1041,66 @@
     ],
     "effect": "allow",
     "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-author",
+    "says": "The manager writing a review can read it at any time. Nobody else sees an unfinished one.",
+    "layer": "data",
+    "action": "review.read",
+    "when": {
+      "author": true
+    },
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "self-review-write",
+    "says": "People write their own self-evaluation.",
+    "layer": "feature",
+    "action": "self_review.write",
+    "who": [
+      "self"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-write",
+    "says": "The direct manager writes the review.",
+    "layer": "feature",
+    "action": "review.write",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "review-talk",
+    "says": "The direct manager says when they have talked.",
+    "layer": "feature",
+    "action": "review.release",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-drafts-review",
+    "says": "AI may draft a review for the manager who will write it. The manager keeps it or edits it.",
+    "layer": "ai",
+    "action": "review.draft",
+    "who": [
+      "direct_manager"
+    ],
+    "effect": "allow",
+    "owner": "HR policy",
     "from": "2026-01-01"
   }
 ]

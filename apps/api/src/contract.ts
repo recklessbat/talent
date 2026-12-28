@@ -100,4 +100,24 @@ export interface ApprovePage {
 }
 export interface DirectorsPage { year: number; due: string; rows: { id: number; business: string; leader: string; people: number; today: number; last: number; moving: number; waiting: number }[]; signed: { by: string; on: string } | null; canSign: boolean }
 /** Text from the draft writer. While `sample` is true, no AI model wrote it. */
-export interface Drafted { text: string; sources: string[]; sample: boolean }
+export interface Drafted { text: string; sources: string[]; sample: boolean; missed?: Missed | null }
+/** One thing a draft leaves out, and the sentence that would add it. */
+export interface Missed { says: string; add: string; source: string }
+
+// ---------- Evaluate ----------
+export type DraftState = 'written' | 'AI draft' | 'kept' | 'edited';
+export interface Written { what: string; how: string; whatDraft: DraftState; howDraft: DraftState; submitted: string | null }
+export interface Focus { term: string; status: 'open' | 'closed' | 'reopened'; opened: number; closed: number | null; reopened: number | null }
+export interface EvaluateRow { id: number; name: string; no: string; directs: number; total: number; job: string; unit: string; manager: string | null; self: string | null; review: 'not started' | 'draft' | 'submitted'; talked: string | null; mine: boolean }
+export interface EvaluateHome {
+  year: number; self: { status: 'open' | 'later' | 'done'; due: string; submitted: string | null; started: boolean } | null; readouts: { year: number; on: string }[];
+  writing: { status: 'open' | 'later' | 'done'; due: string; opens: string }; locked: boolean; scope: Scope | null; scopes: Scope[]; rows: EvaluateRow[]; total: number; page: number; size: number; sum: { all: number; submitted: number; self: number; talked: number };
+  /** HR and leaders above: ratings changed inside a review. */ changes: { id: number; name: string; by: string; on: string; whatWas: RatingValue | null; what: RatingValue; howWas: RatingValue | null; how: RatingValue }[];
+}
+export interface SelfPage { year: number; due: string; open: boolean; manager: string | null; review: Written; goals: GoalView[]; feedback: FeedbackItem[]; focus: Focus[]; last: { year: number; self: { what: string; how: string } | null; manager: { what: string; how: string; by: string } | null } | null }
+export interface ReviewPage {
+  person: { id: number; name: string; job: string; unit: string; level: Level; directs: number }; year: number; due: string; open: boolean; team: { id: number; name: string; done: boolean }[]; canWrite: boolean;
+  what: RatingValue | null; how: RatingValue | null; canRate: boolean; review: Written | null; goals: GoalView[]; feedback: FeedbackItem[]; self: { what: string; how: string; on: string } | null; focus: Focus[]; upward: UpwardYear[] | null;
+  last: { year: number; what: RatingValue; how: RatingValue; earlier: Ratings[]; manager: { what: string; how: string; by: string } | null; self: { what: string; how: string } | null } | null;
+}
+export interface Readout { year: number; years: number[]; on: string; what: RatingValue; how: RatingValue; review: { what: string; how: string; by: string }; strengths: { term: string; n: number }[]; focus: Focus[]; met: string[] }

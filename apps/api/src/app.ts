@@ -5,6 +5,7 @@ import { as, NotAllowed, Policy, STORY, type Sql } from '@talent/db';
 import { readFileSync } from 'node:fs';
 import { calibrate, signNeed } from './calibrate.ts';
 import { FROM, like, Missing, pickScope, ROW, Says, scopesOf, type Ctx } from './ctx.ts';
+import { evaluate, evaluateNeeds } from './evaluate.ts';
 import { feedback, upwardFor } from './feedback.ts';
 import { goals } from './goals.ts';
 import { notes, notesOn } from './notes.ts';
@@ -14,7 +15,7 @@ import { SORTS, type Home, type LensLink, type Me, type Need, type Persona, type
 const processes = (JSON.parse(readFileSync(new URL('../../../config/seasons.json', import.meta.url), 'utf8')) as { processes: { number: string; name: string; season: string; phase: string; lens: string }[] }).processes;
 
 /** Lenses that open. The rest show where they will be. */
-const BUILT = new Set(['Goals', 'Feedback', 'Calibrate', 'Promote']);
+const BUILT = new Set(['Goals', 'Feedback', 'Calibrate', 'Promote', 'Evaluate']);
 
 export interface Options {
   pool: pg.Pool;
@@ -67,6 +68,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   promote(app, ctx);
   goals(app, ctx);
   feedback(app, ctx);
+  evaluate(app, ctx);
 
   // ---------- Seasons ----------
   interface Row { id: string; year: number; country: string | null; state: SeasonState; version: number; config: SeasonConfig }
@@ -119,11 +121,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     const year = await yearFor(sql, me);
     const sign = await signNeed(sql, year);
     if (sign) needs.push(sign);
-    const writing = year.find((y) => y.name === 'Review writing');
-    if (who.directs && writing?.status === 'open') {
-      const [r] = await sql<{ left: number; all: number }>("select count(*)::int as all, count(*) filter (where not exists (select 1 from review r where r.person_id = v.person_id and r.year = $1 and r.kind = 'manager' and r.submitted_on is not null))::int as left from coverage v where v.viewer_id = app.actor() and v.direct", [writing.year]);
-      if (r!.left) needs.push({ title: 'Year-end reviews', detail: `${r!.all - r!.left} of ${r!.all} are written.`, due: writing.due, action: 'See your team', path: '/explore?scope=directs' });
-    }
+    needs.push(...(await evaluateNeeds(sql, me, year, who.directs > 0)));
     const [ask] = await sql<{ n: number; id: number; about: number; name: string; by: string; self: boolean }>("select count(*) over ()::int as n, r.id, r.about_id as about, b.name, a.name as by, r.asked_by = r.about_id as self from feedback_request r join person a on a.id = r.asked_by join person b on b.id = r.about_id where r.to_id = $1 and r.status = 'asked' order by r.on_date, r.id limit 1", [me]);
     if (ask) needs.push({ title: ask.n === 1 ? 'A request for feedback' : `${ask.n} requests for feedback`, detail: `${ask.by} asked for your view of ${ask.self ? 'their work' : ask.name}${ask.n > 1 ? `, and ${ask.n - 1} more` : ''}.`, due: null, action: ask.n === 1 ? 'Give feedback' : 'See requests', path: ask.n === 1 ? `/feedback/give?about=${ask.about}&ask=${ask.id}` : '/feedback' });
     const sponsor = await sponsorNeed(sql, me);

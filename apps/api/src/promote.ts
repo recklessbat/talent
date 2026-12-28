@@ -155,7 +155,7 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
     const c = await caseOf(sql, Number(req.params.id));
     await policy.require(seen(me, c.person, 'case.write', 'feature'), sql);
     await policy.require({ ...seen(me, c.person, 'case.draft', 'ai'), purpose: 'review_draft' }, sql);
-    const d = await draft(sampleWriter, req.query.for === 'next' ? 'next' : 'why', { name: c.name, first: c.name.split(' ')[0]!, to: c.to }, await factsFor(sql, c.person, year(), { notes: false }));
+    const d = await draft(sampleWriter, req.query.for === 'next' ? 'next' : 'why', { name: c.name, first: c.name.split(' ')[0]!, to: c.to }, await factsFor(sql, c.person, year()));
     if (!d) throw new Says('There is not enough evidence to draft from yet');
     return d;
   }));

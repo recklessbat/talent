@@ -137,7 +137,7 @@ create policy u on rating for update using (
   with check (rater_id = app.actor());
 create policy r on review for select using (
   case kind when 'self' then person_id = app.actor() or (submitted_on is not null and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = review.person_id))
-  else exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = review.person_id) or (person_id = app.actor() and released_on is not null) end);
+  else author_id = app.actor() or (submitted_on is not null and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = review.person_id)) or (person_id = app.actor() and released_on is not null) end);
 create policy r on pay for select using (app.purpose() = 'e360' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = pay.person_id));
 create policy r on leave_period for select using (app.purpose() = 'e360' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = leave_period.person_id)
   and not exists (select 1 from assignment a where a.person_id = leave_period.person_id and upper_inf(a.during) and a.country::text in (select app.hidden_in('leave.read'))));

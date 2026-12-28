@@ -4,6 +4,7 @@ import type { Persona, Shell } from '@talent/api/contract';
 import { shortDate, soon, useGet } from './api.ts';
 import { Explore } from './screens/Explore.tsx';
 import { Calibrate, CalibrateSign } from './screens/Calibrate.tsx';
+import { Evaluate, ReadoutPage, Review, SelfEvaluation } from './screens/Evaluate.tsx';
 import { FeedbackAsk, FeedbackGive, FeedbackMine, FeedbackTeam, FeedbackUpward, NotesPage } from './screens/Feedback.tsx';
 import { Promote } from './screens/Promote.tsx';
 import { PromoteApprove, PromoteDirectors } from './screens/PromoteApprove.tsx';
@@ -65,6 +66,10 @@ export function App() {
           <Route path="/promote/directors" element={<PromoteDirectors />} />
           <Route path="/promote/case/:id" element={<PromoteCase />} />
           <Route path="/promote/sponsor/:id" element={<SponsorForm />} />
+          <Route path="/evaluate" element={<Evaluate />} />
+          <Route path="/evaluate/self" element={<SelfEvaluation />} />
+          <Route path="/evaluate/readout" element={<ReadoutPage />} />
+          <Route path="/evaluate/:id" element={<Review />} />
           <Route path="/feedback" element={<FeedbackMine />} />
           <Route path="/feedback/give" element={<FeedbackGive />} />
           <Route path="/feedback/ask" element={<FeedbackAsk />} />
