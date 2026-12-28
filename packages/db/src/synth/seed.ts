@@ -347,6 +347,20 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
     }
     await db.finish('promotion_case'); await db.finish('position'); await db.finish();
 
+    // ---------- Ratings are signed off from the bottom up. Four people have yet to sign. ----------
+    const signoff = db.table('rating_signoff', { unit_id: 'int', year: 'int', round: 'text', signed_by: 'int', on_date: 'date' });
+    const change = db.table('rating_change', { person_id: 'int', year: 'int', round: 'text', by_id: 'int', on_date: 'date', in_review: 'bool', what_was: 'text', how_was: 'text', what: 'text', how: 'text' });
+    const waiting = new Set([1, tech.id, unitNamed('Client Technology'), unitNamed('Wealth Technology')]);
+    for (const u of firm.units) {
+      if (!u.leaders.length) continue;
+      await signoff(u.id, NOW - 1, 'final', u.leaders[0]!, `${NOW - 1}-12-17`);
+      if (!waiting.has(u.id)) await signoff(u.id, NOW, 'final', u.leaders[0]!, '2026-12-11');
+    }
+    const finals = (await c.query<{ id: number; what: string; how: string; by: number }>("select r.person_id as id, r.what, r.how, h.leader_id as by from rating r join hierarchy h on h.person_id = r.person_id and h.depth = 2 join unit_leader l on l.person_id = h.leader_id join directory d on d.person_id = r.person_id and d.unit_id = l.unit_id where r.year = $1 and r.round = 'final' and r.person_id % 17 = 3 order by 1", [NOW])).rows;
+    const cast = new Set(firm.people.filter((p) => p.cast).map((p) => p.id));
+    for (const f of finals) if (!cast.has(f.id)) await change(f.id, NOW, 'final', f.by, '2026-12-08', false, f.what === 'Achiever' ? 'Standout' : 'Achiever', f.how, f.what, f.how);
+    await db.finish();
+
     // ---------- Where the seasons stand today ----------
     const configs = (await c.query<{ config: SeasonConfig }>('select config from season_config')).rows.map((x) => x.config);
     const facts = new Proxy({}, { get: () => true }) as Record<string, boolean>;

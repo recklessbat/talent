@@ -156,6 +156,7 @@ describe('the service and the database agree', () => {
     { table: 'note', action: 'note.read', subject: 'subject_id', key: 'id', facts: "json_build_object('author', author_id = $1, 'sharedWithActor', $1 = any(shared_with))" },
     { table: 'rating', action: 'rating.read', subject: 'person_id', key: "person_id || '/' || year || round", facts: "json_build_object('released', released_on is not null)" },
     { table: 'rating', action: 'rating.read', subject: 'person_id', key: "person_id || '/' || year || round", facts: "json_build_object('released', released_on is not null)", purpose: 'self_evaluation' },
+    { table: 'rating_change', action: 'rating.read', subject: 'person_id', key: 'id', facts: "json_build_object('released', false)" },
     { table: 'pay', action: 'pay.read', subject: 'person_id', key: "person_id || '/' || year", purpose: 'e360' },
     { table: 'leave_period', action: 'leave.read', subject: 'person_id', key: 'person_id || during::text', purpose: 'e360' },
     { table: 'successor', action: 'successor.read', subject: 'person_id', key: 'id', facts: "json_build_object('disclosed', disclosed, 'author', named_by = $1)" },

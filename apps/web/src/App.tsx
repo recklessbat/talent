@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router';
 import type { Persona, Shell } from '@talent/api/contract';
 import { shortDate, soon, useGet } from './api.ts';
 import { Explore } from './screens/Explore.tsx';
+import { Calibrate, CalibrateSign } from './screens/Calibrate.tsx';
 import { FeedbackAsk, FeedbackGive, FeedbackMine, FeedbackTeam, FeedbackUpward, NotesPage } from './screens/Feedback.tsx';
 import { Gallery } from './screens/Gallery.tsx';
 import { GoalsMine, GoalsNext, GoalsTeam, GoalsTeams } from './screens/Goals.tsx';
@@ -54,6 +55,8 @@ export function App() {
           <Route path="/goals/team" element={<GoalsTeam />} />
           <Route path="/goals/next" element={<GoalsNext />} />
           <Route path="/goals/teams" element={<GoalsTeams />} />
+          <Route path="/calibrate" element={<Calibrate />} />
+          <Route path="/calibrate/sign" element={<CalibrateSign />} />
           <Route path="/feedback" element={<FeedbackMine />} />
           <Route path="/feedback/give" element={<FeedbackGive />} />
           <Route path="/feedback/ask" element={<FeedbackAsk />} />

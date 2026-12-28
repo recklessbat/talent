@@ -945,5 +945,17 @@
     "effect": "allow",
     "owner": "HR policy",
     "from": "2026-01-01"
+  },
+  {
+    "id": "rating-sign",
+    "says": "Unit leaders sign off ratings for their unit, and can send back a unit below them.",
+    "layer": "feature",
+    "action": "rating.sign",
+    "roles": [
+      "leader"
+    ],
+    "effect": "allow",
+    "owner": "Performance team",
+    "from": "2026-01-01"
   }
 ]

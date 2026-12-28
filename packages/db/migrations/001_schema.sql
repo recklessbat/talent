@@ -109,9 +109,9 @@ create table note_version (note_id bigint not null references note, version int 
 -- ---------- Ratings, reviews, pay ----------
 create table rating (
   person_id int not null references person, year int not null, round text not null check (round in ('mid', 'final')),
-  what text not null check (what in ('Standout', 'Achiever', 'Needs Improvement')), how text not null check (how in ('Standout', 'Achiever', 'Needs Improvement')),
+  what text check (what in ('Standout', 'Achiever', 'Needs Improvement')), how text check (how in ('Standout', 'Achiever', 'Needs Improvement')),
   rater_id int not null references person, state text not null check (state in ('open', 'closed', 'locked')), released_on date,
-  primary key (person_id, year, round), check (released_on is null or state = 'locked'), check (rater_id <> person_id));
+  primary key (person_id, year, round), check (num_nonnulls(what, how) > 0), check (num_nonnulls(what, how) = 2 or state <> 'locked'), check (released_on is null or state = 'locked'), check (rater_id <> person_id));
 create table review (
   id bigint generated always as identity primary key, person_id int not null references person, year int not null, kind text not null check (kind in ('self', 'manager')),
   author_id int not null references person, what_text text not null, how_text text not null,

@@ -125,9 +125,15 @@ create policy w on note for insert with check (author_id = app.actor() and ((aut
 create policy u on note for update using (removed_on is null and subject_id <> app.actor() and (author_id = app.actor() or exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = note.subject_id and v.hr))) with check (subject_id <> app.actor());
 create policy r on note_version for select using (exists (select 1 from note n where n.id = note_id and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = n.subject_id and v.hr)));
 
+-- Once a unit is signed off, its ratings hold still. Only someone who leads a unit above it can still change them.
+create function app.rating_free(wanted int, wanted_year int, wanted_round text) returns boolean language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  return not exists (select 1 from directory d join unit_closure c on c.unit_id = d.unit_id join rating_signoff s on s.unit_id = c.ancestor_id and s.year = wanted_year and s.round = wanted_round
+    where d.person_id = wanted and not exists (select 1 from unit_closure up join unit_leader l on l.unit_id = up.ancestor_id and upper_inf(l.during) and l.person_id = app.actor() where up.unit_id = c.ancestor_id and up.ancestor_id <> up.unit_id));
+end $$;
 create policy r on rating for select using (exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id) or (person_id = app.actor() and released_on is not null and app.purpose() <> 'self_evaluation'));
 create policy u on rating for update using (
-  (state = 'open' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.leads)) or (state = 'closed' and app.purpose() = 'review' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.direct)))
+  (state = 'open' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.leads) and app.rating_free(person_id, year, round)) or (state = 'closed' and app.purpose() = 'review' and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = rating.person_id and v.direct)))
   with check (rater_id = app.actor());
 create policy r on review for select using (
   case kind when 'self' then person_id = app.actor() or (submitted_on is not null and exists (select 1 from coverage v where v.viewer_id = app.actor() and v.person_id = review.person_id))

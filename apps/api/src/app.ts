@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { advance, blockers, checkSeason, close, dueOn, forCountry, LEVELS, opensOn, SeasonError, sendBack, sign, type Purpose, type Role, type SeasonConfig, type SeasonState } from '@talent/core';
 import { as, NotAllowed, Policy, STORY, type Sql } from '@talent/db';
 import { readFileSync } from 'node:fs';
+import { calibrate, signNeed } from './calibrate.ts';
 import { FROM, like, Missing, pickScope, ROW, Says, scopesOf, type Ctx } from './ctx.ts';
 import { feedback, upwardFor } from './feedback.ts';
 import { goals } from './goals.ts';
@@ -12,7 +13,7 @@ import { SORTS, type Home, type LensLink, type Me, type Need, type Persona, type
 const processes = (JSON.parse(readFileSync(new URL('../../../config/seasons.json', import.meta.url), 'utf8')) as { processes: { number: string; name: string; season: string; phase: string; lens: string }[] }).processes;
 
 /** Lenses that open. The rest show where they will be. */
-const BUILT = new Set(['Goals', 'Feedback']);
+const BUILT = new Set(['Goals', 'Feedback', 'Calibrate']);
 
 export interface Options {
   pool: pg.Pool;
@@ -56,9 +57,11 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   };
 
   const ctx: Ctx = {
+    processes: (sql, me) => yearFor(sql, me),
     policy, today, run, whoAmI, year: () => Number(today().slice(0, 4)),
     setting: async <T,>(sql: Sql, key: string) => (await sql<{ value: T }>('select value from setting where key = $1 and valid_from <= app.today() order by valid_from desc limit 1', [key]))[0]!.value,
   };
+  calibrate(app, ctx);
   notes(app, ctx);
   goals(app, ctx);
   feedback(app, ctx);
@@ -112,6 +115,8 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     const who = await whoAmI(sql, me);
     const needs: Need[] = [];
     const year = await yearFor(sql, me);
+    const sign = await signNeed(sql, year);
+    if (sign) needs.push(sign);
     const writing = year.find((y) => y.name === 'Review writing');
     if (who.directs && writing?.status === 'open') {
       const [r] = await sql<{ left: number; all: number }>("select count(*)::int as all, count(*) filter (where not exists (select 1 from review r where r.person_id = v.person_id and r.year = $1 and r.kind = 'manager' and r.submitted_on is not null))::int as left from coverage v where v.viewer_id = app.actor() and v.direct", [writing.year]);

@@ -1,7 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import type { Purpose } from '@talent/core';
 import type { Policy, Sql } from '@talent/db';
-import type { Me, Scope } from './contract.ts';
+import type { Me, Process, Scope } from './contract.ts';
 
 /** Nothing here for this person. Hidden and missing look the same. */
 export class Missing extends Error {}
@@ -16,12 +16,14 @@ export interface Ctx {
   run: <T>(req: FastifyRequest, purpose: Purpose, work: (sql: Sql, me: number) => Promise<T>) => Promise<T>;
   whoAmI: (sql: Sql, me: number) => Promise<Me>;
   setting: <T>(sql: Sql, key: string) => Promise<T>;
+  /** The nine processes as they stand for this person today. */
+  processes: (sql: Sql, me: number) => Promise<Process[]>;
 }
 
 /** One person as every list shows them. */
 export const ROW = `d.person_id as id, d.no, d.name, d.job, d.level, d.since::text, d.since_why as "sinceWhy", d.unit, d.parent, d.manager, d.manager_id as "managerId", d.city, d.country::text, d.hired::text, d.directs, d.total`;
 export const WHICH: Record<Scope, string> = { directs: 'v.direct', organization: 'v.leads', coverage: 'v.hr' };
-export const FROM = (scope: Scope) => `from coverage v join directory d on d.person_id = v.person_id where v.viewer_id = app.actor() and ${WHICH[scope]}`;
+export const FROM = (scope: Scope, joins = '') => `from coverage v join directory d on d.person_id = v.person_id ${joins} where v.viewer_id = app.actor() and ${WHICH[scope]}`;
 export const scopesOf = (who: Me): Scope[] => [...(who.directs ? (['directs'] as const) : []), ...(who.total > who.directs || who.roles.includes('leader') ? (['organization'] as const) : []), ...(who.roles.includes('hr') ? (['coverage'] as const) : [])];
 export const pickScope = (who: Me, wanted: string | undefined, not: Scope[] = []): Scope => { const all = scopesOf(who).filter((s) => !not.includes(s)); const s = all.includes(wanted as Scope) ? (wanted as Scope) : all[0]; if (!s) throw new Missing(); return s; };
 /** Text a person typed, made safe to look for. */

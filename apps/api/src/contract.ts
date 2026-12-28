@@ -58,3 +58,19 @@ export interface FeedbackAbout { person: { id: number; name: string; job: string
 export interface AskAbout { people: { id: number; name: string }[]; suggested: { id: number; name: string; why: string }[]; goals: { id: number; text: string }[]; self: boolean }
 export interface TeamFeedback { year: number; rows: (RosterRow & { colleague: number; partner: number; client: number; last: string | null })[]; total: number; page: number; size: number; thin: number; scopes: Scope[]; scope: Scope }
 export interface UpwardPage { mine: UpwardYear[]; leaders: { id: number; name: string; job: string; now: number | null; before: number | null }[]; year: number; scopes: Scope[] }
+
+// ---------- Calibrate ----------
+export type Counts = Record<RatingValue, number>;
+export interface Look { person: number; name: string; aspect: 'What' | 'How'; way: 'low' | 'high'; says: string; sources: string[] }
+export interface CalibrateRow extends RosterRow { what: RatingValue | null; how: RatingValue | null; midWhat: RatingValue | null; midHow: RatingValue | null; /** Before the first change this round. Null when nothing changed. */ was: { what: RatingValue | null; how: RatingValue | null } | null; can: boolean; look: Look[] }
+export interface SignUnit { id: number; name: string; leader: string; signed: { by: string; on: string } | null; canSendBack: boolean }
+export interface CalibratePage {
+  round: 'mid' | 'final'; year: number; open: boolean; due: string; scope: Scope; scopes: Scope[]; total: number; unrated: number; what: Counts; how: Counts; target: Counts | null;
+  by: 'level' | 'city' | 'country'; groups: { key: string; what: Counts; how: Counts }[]; rows: CalibrateRow[]; matched: number; page: number; size: number; countries: string[];
+  /** Null when nobody here can be checked. */ look: { people: number; low: number; high: number } | null; checkedUpTo: number; changed: number; units: SignUnit[]; toSign: { id: number; name: string } | null; signed: string | null;
+}
+export interface SignPage {
+  unit: { id: number; name: string }; mine: { id: number; name: string }[]; round: 'mid' | 'final'; year: number; due: string; total: number; target: Counts | null; before: { what: Counts; how: Counts }; after: { what: Counts; how: Counts };
+  changes: { id: number; name: string; by: string; whatWas: RatingValue | null; what: RatingValue; howWas: RatingValue | null; how: RatingValue }[]; changed: number; below: SignUnit[]; chain: { key: string; name: string; detail: string; state: 'waiting' | 'open' | 'done' }[];
+  signed: { by: string; on: string } | null; /** Why it cannot be signed yet. */ waits: string | null; canReopen: boolean;
+}

@@ -27,5 +27,15 @@
     "value": "12-01",
     "says": "The day people can start on goals for the next year.",
     "owner": "Performance team"
+  },
+  "targetSpreadFrom": {
+    "value": 50,
+    "says": "Fewest people in a group before the target spread is shown beside it.",
+    "owner": "Performance team"
+  },
+  "evidenceCheckUpTo": {
+    "value": 2000,
+    "says": "Most people the evidence checks look at in one go.",
+    "owner": "Performance team"
   }
 }
