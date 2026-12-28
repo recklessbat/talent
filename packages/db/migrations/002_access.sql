@@ -200,7 +200,7 @@ begin
   -- Only the loader may skip this, and it signs in as someone else. The application's own login never can.
   if session_user <> 'talent_app' and current_setting('app.loading', true) = 'yes' then return null; end if;
   who := coalesce(j->>'person_id', j->>'subject_id', (select c.person_id::text from promotion_case c where c.id = (j->>'case_id')::int))::int;
-  perform app.audit(tg_table_name || '.' || lower(tg_op), who, coalesce(j->>'id', concat_ws('/', j->>'person_id', j->>'case_id', j->>'year', j->>'round')), o, n);
+  perform app.audit(tg_table_name || '.' || lower(tg_op), who, coalesce(j->>'id', concat_ws('/', j->>'person_id', j->>'case_id', j->>'unit_id', j->>'sponsor_id', j->>'year', j->>'radar_year', j->>'round')), o, n);
   return null;
 end $$;
 do $$ declare t text; begin
@@ -235,13 +235,14 @@ end $$;
 create trigger tell after update on rating for each row execute function app.tell_rating();
 
 -- A sponsor is never more junior than the nominee, and never works for them.
+create function app.sponsor_problem(nominee int, sponsor int) returns text language sql stable security definer set search_path = public, pg_temp as $$
+  select case when sponsor = nominee then 'Nobody can sponsor themselves'
+    when exists (select 1 from hierarchy where leader_id = nominee and person_id = sponsor) then 'A sponsor cannot work for the nominee'
+    when (select app.level_rank(s.level) < app.level_rank(n.level) from assignment s, assignment n where s.person_id = sponsor and upper_inf(s.during) and n.person_id = nominee and upper_inf(n.during)) then 'A sponsor cannot be more junior than the nominee' end $$;
 create function app.check_sponsor() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
-declare nominee int := (select person_id from promotion_case where id = new.case_id);
+declare why text := app.sponsor_problem((select person_id from promotion_case where id = new.case_id), new.sponsor_id);
 begin
-  if new.sponsor_id = nominee then raise exception 'Nobody can sponsor themselves'; end if;
-  if exists (select 1 from hierarchy where leader_id = nominee and person_id = new.sponsor_id) then raise exception 'A sponsor cannot work for the nominee'; end if;
-  if (select app.level_rank(s.level) < app.level_rank(n.level) from assignment s, assignment n where s.person_id = new.sponsor_id and upper_inf(s.during) and n.person_id = nominee and upper_inf(n.during))
-    then raise exception 'A sponsor cannot be more junior than the nominee'; end if;
+  if why is not null then raise exception '%', why; end if;
   return new;
 end $$;
 create trigger check_sponsor before insert or update on sponsorship for each row execute function app.check_sponsor();
@@ -255,7 +256,7 @@ grant insert (subject_id, author_id, author_role, written_on, workflow, goal_id,
 grant update (what, how, rater_id) on rating to talent_app;
 grant update (read_at) on notice to talent_app;
 revoke execute on all functions in schema app from public;
-grant execute on function app.actor, app.purpose, app.today, app.holds, app.standing, app.hidden_in, app.sponsors, app.upward, app.upward_themes, app.audit, app.level_rank to talent_app;
+grant execute on function app.actor, app.purpose, app.today, app.holds, app.standing, app.hidden_in, app.sponsors, app.upward, app.upward_themes, app.audit, app.level_rank, app.sponsor_problem to talent_app;
 
 -- Seasons move only through this door. It checks the role again, and that nobody else moved the season first.
 create function app.move_season(wanted_id text, wanted_year int, wanted_country char(2), was int, next jsonb) returns boolean language plpgsql security definer set search_path = public, pg_temp as $$

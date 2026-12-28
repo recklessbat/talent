@@ -4,7 +4,7 @@ import { longDate, send, useAct, useGet } from './api.ts';
 import { Loading, SeenBy, Trouble } from './parts.tsx';
 
 /** Finds anyone at the firm by name. Works by keyboard and says what it found. */
-export function PersonPicker({ label, hint, onPick, not = [] }: { label: string; hint?: string; onPick: (p: Found) => void; not?: number[] }) {
+export function PersonPicker({ label, hint, onPick, not = [], mine = false }: { label: string; hint?: string; onPick: (p: Found) => void; not?: number[]; /** Only people I lead. */ mine?: boolean }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Found[]>([]);
   const [at, setAt] = useState(0);
@@ -13,7 +13,7 @@ export function PersonPicker({ label, hint, onPick, not = [] }: { label: string;
   useEffect(() => {
     if (q.trim().length < 2) { setFound([]); return; }
     let gone = false;
-    const t = setTimeout(() => { fetch(`/api/find?q=${encodeURIComponent(q)}`).then((r) => r.json()).then((x: Found[]) => { if (!gone) { setFound(x.filter((p) => !not.includes(p.id))); setAt(0); setOpen(true); } }).catch(() => {}); }, 160);
+    const t = setTimeout(() => { fetch(`/api/find?q=${encodeURIComponent(q)}${mine ? '&mine=yes' : ''}`).then((r) => r.json()).then((x: Found[]) => { if (!gone) { setFound(x.filter((p) => !not.includes(p.id))); setAt(0); setOpen(true); } }).catch(() => {}); }, 160);
     return () => { gone = true; clearTimeout(t); };
   }, [q]);
   const pick = (p: Found | undefined) => { if (!p) return; onPick(p); setQ(''); setFound([]); setOpen(false); };

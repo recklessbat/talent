@@ -957,5 +957,87 @@
     "effect": "allow",
     "owner": "Performance team",
     "from": "2026-01-01"
+  },
+  {
+    "id": "case-write",
+    "says": "Leaders write the promotion form and name sponsors for people they lead.",
+    "layer": "feature",
+    "action": "case.write",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "case-approve",
+    "says": "Unit leaders approve the slate for their unit.",
+    "layer": "feature",
+    "action": "case.approve",
+    "roles": [
+      "leader"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "directors-read",
+    "says": "The operating committee and HR see Managing Director numbers for every business. Counts only, no names.",
+    "layer": "data",
+    "action": "directors.read",
+    "roles": [
+      "committee",
+      "hr"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "directors-sign",
+    "says": "The operating committee signs Managing Director numbers, or sends one business back.",
+    "layer": "feature",
+    "action": "directors.sign",
+    "roles": [
+      "committee"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "sponsor-answer",
+    "says": "Only the person asked can answer as a sponsor.",
+    "layer": "feature",
+    "action": "sponsorship.answer",
+    "when": {
+      "sponsor": true
+    },
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-never-for-sponsors",
+    "says": "AI does not answer for a sponsor.",
+    "layer": "ai",
+    "action": "sponsorship.*",
+    "effect": "deny",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
+  },
+  {
+    "id": "ai-drafts-case",
+    "says": "AI may draft a promotion form for someone a leader has already nominated.",
+    "layer": "ai",
+    "action": "case.draft",
+    "who": [
+      "leads"
+    ],
+    "effect": "allow",
+    "owner": "Promotions team",
+    "from": "2026-01-01"
   }
 ]

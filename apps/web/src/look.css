@@ -95,6 +95,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .decide { display: inline-flex; align-self: flex-start; max-width: 100%; border: 1px solid #8896a3; border-radius: 4px; overflow: hidden; }
 .decide button { min-height: 40px; padding: 0 16px; background: var(--paper); border: 0; border-right: 1px solid var(--line); cursor: pointer; }
+.decide button { white-space: nowrap; }
+.decide.tight button { padding: 0 11px; font-size: 14px; }
 .decide button:last-child { border-right: 0; }
 .decide [aria-checked='true'] { background: var(--ink); color: #fff; font-weight: 600; }
 
@@ -216,3 +218,37 @@ input.field, select.field { font-weight: 400; }
 .mini th { text-align: left; font-weight: 400; } .mini td { text-align: right; width: 18%; }
 .mini tbody :is(th, td) { padding: 11px 0; border-bottom: 1px solid var(--hair); }
 .nowrap { white-space: nowrap; }
+
+/* Promote */
+@media (max-width: 600px) { .shape { min-width: 0 !important; font-size: 14px !important; } .shape :is(.wide, .past) { display: none; } .shape :is(th, td) { padding-inline: 0 8px !important; } }
+.split { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 40px 72px; align-items: start; }
+@media (max-width: 960px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.picks button { border: 1px solid #8896a3; border-radius: 4px; background: var(--paper); padding: 10px 16px; min-height: 58px; text-align: left; cursor: pointer; line-height: 1.35; }
+.picks small { display: block; font-size: 13px; color: var(--muted); }
+.picks button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: #edf2fb; }
+.shape { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 15px; }
+.shape th { text-align: left; font-weight: 400; white-space: nowrap; padding: 9px 18px 9px 0; }
+.shape thead th { font-size: 13px; color: var(--muted); padding-block: 0 6px; }
+.shape thead th:not(:first-child), .shape td { text-align: right; padding-left: 18px; }
+.shape td.wide { width: 40%; padding-left: 0; }
+.shape .sum > * { border-top: 1px solid var(--line); padding-top: 13px; }
+.funnel { display: block; position: relative; height: 22px; }
+.funnel i, .funnel b { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); border-radius: 3px; min-width: 4px; }
+.funnel i { background: var(--accent); transition: width 0.2s ease; }
+.funnel b { border: 1.5px dashed var(--ink); }
+.years { display: flex; gap: 12%; align-items: flex-end; border-bottom: 1px solid var(--line); padding: 0 8% 0; position: relative; margin-bottom: 26px; }
+.years > div { flex: 1; text-align: center; position: relative; }
+.years > div > span { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.years > div:not(:last-child) > span { opacity: 0.6; }
+.years i { min-height: 2px; }
+.years small { position: absolute; left: 0; right: 0; bottom: -26px; font-size: 13px; color: var(--muted); }
+.three { display: inline-grid; grid-template-columns: repeat(3, 28px); font-size: 14px; }
+.three .so { font-weight: 700; color: var(--teal); }
+.roster thead .three { font-size: 12px; }
+.roster .faint > * { color: var(--muted); }
+.nums td, .nums thead th:not(:first-child) { text-align: right; } .nums .pill { justify-content: flex-end; }
+.side { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.side :is(th, td) { text-align: left; vertical-align: top; padding: 16px 24px 16px 0; border-bottom: 1px solid var(--hair); font-weight: 400; }
+.side thead :is(th, td) { border-bottom-color: var(--ink); padding-top: 22px; }
+.side tbody th, .side thead td { width: 150px; color: var(--muted); font-size: 14px; }
+.side small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }

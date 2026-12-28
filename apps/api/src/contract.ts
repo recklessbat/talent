@@ -22,7 +22,7 @@ export interface TimelineItem { on: string; what: string; detail: string }
 export interface UpwardYear { year: number; shown: boolean; answered: number | null; asked: number | null; scores: { area: string; average: number | null }[]; strengths: string[]; development: string[] }
 /** A panel someone may not see is left out. Nothing says it was. */
 export interface Profile {
-  person: RosterRow; pronounced?: string;
+  person: RosterRow; pronounced?: string; /** The person asking leads them, and can ask for feedback or nominate. */ leads: boolean;
   timeline?: TimelineItem[]; ratings?: Ratings[]; goals?: { id: number; year: number; text: string; source: string; status: string; latest: string | null }[];
   themes?: { term: string; kind: 'strength' | 'development'; n: number }[]; threads?: { term: string; status: string; opened: number; closed: number | null; reopened: number | null }[];
   pay?: { year: number; base: number; bonus: number; currency: string }[]; upward?: UpwardYear[];
@@ -74,3 +74,30 @@ export interface SignPage {
   changes: { id: number; name: string; by: string; whatWas: RatingValue | null; what: RatingValue; howWas: RatingValue | null; how: RatingValue }[]; changed: number; below: SignUnit[]; chain: { key: string; name: string; detail: string; state: 'waiting' | 'open' | 'done' }[];
   signed: { by: string; on: string } | null; /** Why it cannot be signed yet. */ waits: string | null; canReopen: boolean;
 }
+
+// ---------- Promote ----------
+export type Decision = 'approve' | 'send back' | 'decline';
+export type Outcome = 'on the radar' | 'promoted' | 'taken off' | 'declined' | 'not eligible' | 'not promoted';
+export type Knows = 'client' | 'partner' | 'advisor or mentor' | 'colleague' | 'other';
+/** One person on a radar. `id` is the person, `case` is the nomination. */
+export interface CaseRow extends RosterRow {
+  case: number; year: number; to: Level; outcome: Outcome; by: string; form: 'not started' | 'draft' | 'complete'; confirmed: number; asked: number; declined: number; eligible: boolean | null; /** HR only. */ reason?: string | null; /** The last three years, oldest first. */ recent: { year: number; what: RatingValue | null; how: RatingValue | null }[];
+  /** Who has it now, in plain words. */ step: string; sentBack: boolean; decision: Decision | null;
+}
+export interface Shape { before: number[]; after: number[] }
+export interface PromotePage {
+  year: number; years: { year: number; state: 'In review' | 'Open' | 'Final' }[]; due: string | null; needed: number; scope: Scope; scopes: Scope[]; shape: Shape; moves: { year: number; levels: number[] }[]; rows: CaseRow[]; total: number; page: number; size: number;
+  considered: { id: number; name: string; directs: number; total: number; no: string; level: Level; to: Level; year: number; outcome: Outcome; unit: string; sponsors: number }[]; asks: { case: number; name: string; to: Level; year: number; by: string }[];
+  toApprove: { unit: string; ready: number } | null; committee: boolean;
+}
+export interface Sponsor { id: number; name: string; job: string; level: Level; knows: Knows; answer: 'asked' | 'confirmed' | 'declined'; note: string | null; strengths: string[]; development: string[] }
+export interface CaseFull extends CaseRow { why: string; next: string; sponsors: Sponsor[] }
+export interface CasePage extends CaseFull { canEdit: boolean; needed: number; openYears: number[]; suggested: { id: number; name: string; level: Level; why: string }[] }
+export interface SponsorPage { case: number; person: { id: number; name: string; job: string }; to: Level; year: number; by: string; knows: Knows; answer: 'asked' | 'confirmed' | 'declined'; note: string; strengths: number[]; development: number[]; terms: Term[]; picks: number; final: boolean }
+export interface ApprovePage {
+  unit: { id: number; name: string }; mine: { id: number; name: string }[]; year: number; due: string; needed: number; people: number; shape: Shape; rows: CaseRow[]; lastYear: number; below: { unit: string; leader: string; n: number }[]; withManagers: number; withHr: number;
+  chain: { key: string; name: string; detail: string; state: 'waiting' | 'open' | 'done' }[]; done: { approve: number; 'send back': number; decline: number; on: string } | null;
+}
+export interface DirectorsPage { year: number; due: string; rows: { id: number; business: string; leader: string; people: number; today: number; last: number; moving: number; waiting: number }[]; signed: { by: string; on: string } | null; canSign: boolean }
+/** Text from the draft writer. While `sample` is true, no AI model wrote it. */
+export interface Drafted { text: string; sources: string[]; sample: boolean }

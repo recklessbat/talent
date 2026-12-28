@@ -47,15 +47,15 @@ export function FeedbackMine() {
   );
 }
 
-function Picks({ label, terms, max, picked, set, other, setOther }: { label: string; terms: Term[]; max: number; picked: number[]; set: (x: number[]) => void; other: string; setOther: (x: string) => void }) {
+export function Picks({ label, terms, max, picked, set, other = '', setOther }: { label: string; terms: Term[]; max: number; picked: number[]; set: (x: number[]) => void; other?: string; /** Leave out to offer the list only. */ setOther?: (x: string) => void }) {
   const [open, setOpen] = useState(false);
   const full = picked.length + (other.trim() ? 1 : 0) >= max;
   const toggle = (id: number) => picked.includes(id) ? set(picked.filter((x) => x !== id)) : full || set([...picked, id]);
   const chosen = terms.filter((t) => picked.includes(t.id));
   return <fieldset><legend>{label} <span className="hint">Optional, up to {max}</span></legend>
-    {!open ? <div className="chips">{chosen.map((t) => <button key={t.id} type="button" className="chip set" onClick={() => toggle(t.id)}>{t.label}<span aria-hidden="true">×</span><span className="sr">, remove</span></button>)}{other.trim() && <button type="button" className="chip set" onClick={() => setOther('')}>{other}<span aria-hidden="true">×</span><span className="sr">, remove</span></button>}{!full && <button type="button" className="chip" onClick={() => setOpen(true)}>Add</button>}</div>
+    {!open ? <div className="chips">{chosen.map((t) => <button key={t.id} type="button" className="chip set" onClick={() => toggle(t.id)}>{t.label}<span aria-hidden="true">×</span><span className="sr">, remove</span></button>)}{other.trim() && <button type="button" className="chip set" onClick={() => setOther?.('')}>{other}<span aria-hidden="true">×</span><span className="sr">, remove</span></button>}{!full && <button type="button" className="chip" onClick={() => setOpen(true)}>Add</button>}</div>
       : <div className="stack rise" style={{ gap: 14 }}>{(['What', 'How'] as const).map((s) => <div key={s} className="chips" role="group" aria-label={`${label}, ${s}`}>{terms.filter((t) => t.section === s).map((t) => { const on = picked.includes(t.id); return <button key={t.id} type="button" className="chip" title={t.meaning ?? undefined} aria-pressed={on} aria-disabled={!on && full} onClick={() => toggle(t.id)}>{t.label}</button>; })}</div>)}
-        <div className="row" style={{ gap: 14 }}><label><span className="sr">Something else</span><input className="field" placeholder="Something else" maxLength={60} value={other} disabled={full && !other.trim()} onChange={(e) => setOther(e.target.value)} /></label><button type="button" className="link" onClick={() => setOpen(false)}>Done</button></div></div>}
+        <div className="row" style={{ gap: 14 }}>{setOther && <label><span className="sr">Something else</span><input className="field" placeholder="Something else" maxLength={60} value={other} disabled={full && !other.trim()} onChange={(e) => setOther(e.target.value)} /></label>}<button type="button" className="link" onClick={() => setOpen(false)}>Done</button></div></div>}
   </fieldset>;
 }
 

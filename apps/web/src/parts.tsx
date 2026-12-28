@@ -45,11 +45,11 @@ export function UpwardBars({ years }: { years: { year: number; shown: boolean; a
   );
 }
 
-export function Decide<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
+export function Decide<T extends string>({ label, options, value, onChange, tight = false }: { tight?: boolean; label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const at = Math.max(0, options.indexOf(value as T));
   const move = (n: number) => { const i = (at + n + options.length) % options.length; refs.current[i]?.focus(); onChange(options[i]!); };
-  return <div className="decide" role="radiogroup" aria-label={label}>{options.map((o, i) => <button key={o} ref={(e) => { refs.current[i] = e; }} type="button" role="radio" aria-checked={o === value} tabIndex={i === at ? 0 : -1} onClick={() => onChange(o)} onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); } }}>{o}</button>)}</div>;
+  return <div className={`decide${tight ? ' tight' : ''}`} role="radiogroup" aria-label={label}>{options.map((o, i) => <button key={o} ref={(e) => { refs.current[i] = e; }} type="button" role="radio" aria-checked={o === value} tabIndex={i === at ? 0 : -1} onClick={() => onChange(o)} onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); } }}>{o}</button>)}</div>;
 }
 
 export interface Source { what: string; href?: string }

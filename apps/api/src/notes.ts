@@ -19,10 +19,10 @@ export async function notesOn(sql: Sql, person: number, hr: boolean): Promise<No
 
 export function notes(app: FastifyInstance, { run, policy, today }: Ctx) {
   // Anyone can find anyone by name. This is the directory, and nothing more.
-  app.get<{ Querystring: { q?: string } }>('/api/find', (req) => run(req, 'browse', async (sql): Promise<Found[]> => {
+  app.get<{ Querystring: { q?: string; mine?: string } }>('/api/find', (req) => run(req, 'browse', async (sql): Promise<Found[]> => {
     const q = like(req.query.q);
     if (!q || q.length < 2) return [];
-    return sql<Found>(`select person_id as id, name, job, level, unit, city from directory where (name ilike $1 || '%' or name ilike '% ' || $1 || '%' or no ilike $1 || '%') and person_id <> app.actor() order by name ilike $1 || '%' desc, name limit 8`, [q]);
+    return sql<Found>(`select person_id as id, name, job, level, unit, city from directory where (name ilike $1 || '%' or name ilike '% ' || $1 || '%' or no ilike $1 || '%') and person_id <> app.actor() and ($2::boolean is not true or app.leads(person_id)) order by name ilike $1 || '%' desc, name limit 8`, [q, req.query.mine === 'yes']);
   }));
 
   const view = async (sql: Sql, person: number): Promise<PersonNotes> => {

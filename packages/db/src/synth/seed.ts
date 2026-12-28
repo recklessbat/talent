@@ -306,24 +306,26 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
     const sponsor = db.table('sponsorship', { case_id: 'int', sponsor_id: 'int', relationship: 'text', answer: 'text' });
     const eligible = db.table('eligibility', { case_id: 'int', eligible: 'bool', set_by: 'int' });
     const reason = db.table('eligibility_reason', { case_id: 'int', reason: 'text' });
-    const decision = db.table('case_decision', { case_id: 'int', leader_id: 'int', decision: 'text' });
+    const decision = db.table('case_decision', { case_id: 'int', unit_id: 'int', leader_id: 'int', decision: 'text', signed_on: 'date' });
     const senior = LEVELS.map((_, i) => firm.people.filter((p) => LEVELS.indexOf(p.level) >= i && p.layer <= 7));
     const hrFor = (p: Person) => rest[businesses.findIndex((b) => b.business!.name === p.business.name) % rest.length]!.id;
     let kid = 0;
     const above = (p: Person) => { const out: number[] = []; for (let b = p.boss; b; b = b.boss) out.push(b.id); return out; };
-    const nominate = async (p: Person, year: number, outcome: string, confirmed: number) => {
+    const slate: { id: number; p: Person }[] = [];
+    const nominate = async (p: Person, year: number, outcome: string, confirmed: number, status = outcome === 'taken off' ? 'draft' : 'complete', checked = true) => {
       const rank = LEVELS.indexOf(p.level);
       await kase(++kid, p.id, year, LEVELS[rank + 1], p.boss!.id, outcome);
-      await form(kid, 'Has done the work of the next level for most of this year.', 'Would lead a larger team across two locations.', outcome === 'taken off' ? 'draft' : 'complete');
+      await form(kid, status === 'not started' ? '' : 'Has done the work of the next level for most of this year.', status === 'not started' ? '' : 'Would lead a larger team across two locations.', status);
+      if (year === NOW + 1 && outcome === 'on the radar') slate.push({ id: kid, p });
       const asked = new Set<number>();
-      for (let tries = 0; asked.size < 3 && tries < 200; tries++) {
+      for (let tries = 0; status !== 'not started' && asked.size < 3 && tries < 200; tries++) {
         const s = r.pick(senior[rank]!);
         let works = false; for (let b: Person | null = s; b; b = b.boss) if (b.id === p.id) works = true;
         if (!works && s.id !== p.boss!.id) asked.add(s.id);
       }
       let k = 0; for (const s of asked) await sponsor(kid, s, r.pick(['client', 'partner', 'advisor or mentor', 'colleague']), k++ < confirmed ? 'confirmed' : 'asked');
       const ok = outcome !== 'not eligible';
-      await eligible(kid, ok, hrFor(p));
+      if (checked) await eligible(kid, ok, hrFor(p));
       if (!ok) await reason(kid, r.pick(['Less than a year in level', 'Open conduct matter', 'Mandatory training not complete']));
       
     };
@@ -346,6 +348,24 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
       for (const s of p.reports.filter((x) => x.reports.length).slice(0, r.int(0, 3))) await successor(++sid, pid, s.id, r.pick(['now', '1 to 2 years', '3 or more years']), 'Wider commercial experience', p.boss.id, r.chance(0.15));
     }
     await db.finish('promotion_case'); await db.finish('position'); await db.finish();
+
+    // The people we follow: this January's slate, the next radar, and some who were considered before.
+    const cast1 = (no: string) => firm.by.get(no)!, named = (n: string) => firm.people.find((p) => p.cast && p.name === n)!;
+    for (const no of [STORY.ines, STORY.amanda, STORY.arjun]) await nominate(cast1(no), 2027, 'on the radar', 3);
+    for (const n of ['Lucas Meyer', 'Nadia Haddad']) await nominate(named(n), 2027, 'on the radar', 3);
+    await nominate(named('Tara Singh'), 2027, 'not eligible', 3);
+    await nominate(cast1(STORY.helen), 2026, 'declined', 3);
+    await nominate(cast1(STORY.omar), 2026, 'taken off', 2);
+    await nominate(cast1(STORY.claire), 2028, 'on the radar', 0, 'not started', false);
+    await nominate(cast1(STORY.ravi), 2028, 'on the radar', 1, 'draft', false);
+    const elsewhere = firm.people.find((p) => !p.cast && p.level === 'Executive Director' && p.boss && p.business.name !== 'Technology' && p.layer === 5)!;
+    await nominate(elsewhere, 2028, 'on the radar', 2, 'draft', false);
+    await sponsor(kid, david, 'partner', 'asked');
+    // Every unit has decided, except the four still to come.
+    const above4 = new Set([tech.id, unitNamed('Client Technology'), unitNamed('Wealth Technology')]);
+    for (const { id: k, p } of slate) for (let u = firm.units.find((x) => x.id === p.unit.id); u && u.kind !== 'firm'; u = firm.units.find((x) => x.id === u!.parent)) if (u.leaders.length && !u.leaders.includes(p.id) && !above4.has(u.id)) await decision(k, u.id, u.leaders[0]!, 'approve', '2026-12-10');
+    await db.finish('promotion_case'); await db.finish();
+    await c.query("update sponsorship set answer = 'declined' where answer = 'asked' and case_id = (select id from promotion_case where person_id = $1 and radar_year = 2027)", [id(STORY.stephen)]);
 
     // ---------- Ratings are signed off from the bottom up. Four people have yet to sign. ----------
     const signoff = db.table('rating_signoff', { unit_id: 'int', year: 'int', round: 'text', signed_by: 'int', on_date: 'date' });

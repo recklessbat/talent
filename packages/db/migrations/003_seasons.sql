@@ -38,7 +38,9 @@ begin
     'Every leader has signed off', case when wanted_id = 'year-end' then (select count(distinct c.ancestor_id) from (select distinct d.unit_id from who join directory d using (person_id)) u join unit_closure c using (unit_id)
       where exists (select 1 from unit_leader l where l.unit_id = c.ancestor_id and upper_inf(l.during)) and not exists (select 1 from rating_signoff s where s.unit_id = c.ancestor_id and s.year = wanted_year and s.round = 'final')) end,
     'Every review is submitted', case when wanted_id = 'year-end' then (select n from everyone) - (select count(*) from review r join who using (person_id) where r.year = wanted_year and r.kind = 'manager' and r.submitted_on is not null) end,
-    'Every candidate has a decision', case when wanted_id = 'year-end' then (select count(*) from promotion_case c join who using (person_id) where c.radar_year = wanted_year + 1 and c.outcome = 'on the radar' and not exists (select 1 from case_decision d where d.case_id = c.id)) end,
+    -- Everyone ready for a decision has every one they need. A case that was sent back is waiting for its manager, not for a leader.
+    'Every candidate has a decision', case when wanted_id = 'year-end' then (select count(*) from app.case_waits(wanted_year + 1) w join who using (person_id) where w.ready) end,
+    'The operating committee has signed Managing Director numbers', case when wanted_id = 'year-end' then (select count(*) from (select 1 where not exists (select 1 from committee_signoff where radar_year = wanted_year + 1)) x) end,
     'Every nominee has been checked for eligibility', case when wanted_id = 'nominations' then (select count(*) from promotion_case c join who using (person_id) where c.radar_year = wanted_year + 1 and not exists (select 1 from eligibility e where e.case_id = c.id)) end))
   into out;
   return out; -- how many are left for each; zero means it is done

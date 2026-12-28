@@ -5,6 +5,9 @@ import { shortDate, soon, useGet } from './api.ts';
 import { Explore } from './screens/Explore.tsx';
 import { Calibrate, CalibrateSign } from './screens/Calibrate.tsx';
 import { FeedbackAsk, FeedbackGive, FeedbackMine, FeedbackTeam, FeedbackUpward, NotesPage } from './screens/Feedback.tsx';
+import { Promote } from './screens/Promote.tsx';
+import { PromoteApprove, PromoteDirectors } from './screens/PromoteApprove.tsx';
+import { PromoteCase, SponsorForm } from './screens/PromoteCase.tsx';
 import { Gallery } from './screens/Gallery.tsx';
 import { GoalsMine, GoalsNext, GoalsTeam, GoalsTeams } from './screens/Goals.tsx';
 import { HomeScreen } from './screens/Home.tsx';
@@ -57,6 +60,11 @@ export function App() {
           <Route path="/goals/teams" element={<GoalsTeams />} />
           <Route path="/calibrate" element={<Calibrate />} />
           <Route path="/calibrate/sign" element={<CalibrateSign />} />
+          <Route path="/promote" element={<Promote />} />
+          <Route path="/promote/approve" element={<PromoteApprove />} />
+          <Route path="/promote/directors" element={<PromoteDirectors />} />
+          <Route path="/promote/case/:id" element={<PromoteCase />} />
+          <Route path="/promote/sponsor/:id" element={<SponsorForm />} />
           <Route path="/feedback" element={<FeedbackMine />} />
           <Route path="/feedback/give" element={<FeedbackGive />} />
           <Route path="/feedback/ask" element={<FeedbackAsk />} />

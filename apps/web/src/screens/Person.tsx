@@ -26,7 +26,7 @@ export function Person() {
   time['Notes'] = <Notes person={p.id} first={p.name.split(' ')[0]!} workflow="E360" compact />;
   return (
     <div className="stack" style={{ gap: 28, paddingTop: 32 }}>
-      <div><Link to="/explore" className="muted" style={{ fontSize: 14 }}>Explore</Link><h1 style={{ marginTop: 10 }}>{p.name}</h1><p className="muted" style={{ marginTop: 6 }}>{p.job}, {p.unit}</p></div>
+      <div className="row" style={{ justifyContent: 'space-between', gap: '16px 32px', alignItems: 'flex-end' }}><div><Link to="/explore" className="muted" style={{ fontSize: 14 }}>Explore</Link><h1 style={{ marginTop: 10 }}>{p.name}</h1><p className="muted" style={{ marginTop: 6 }}>{p.job}, {p.unit}</p></div>{data.leads && <div className="row" style={{ gap: 12 }}><Link className="btn" to={`/feedback/ask?about=${p.id}`}>Ask for feedback</Link>{p.level !== 'Managing Director' && <Link className="btn" to={`/promote?nominate=${p.id}&name=${encodeURIComponent(p.name)}`}>Nominate</Link>}</div>}</div>
       <div className="e360">
         <section className="card"><h2>Profile</h2><dl className="facts">
           <dt>Level</dt><dd>{p.level}<br /><span className="muted" style={{ fontSize: 14 }}>{p.sinceWhy === 'promotion' ? 'Promoted' : 'Hired'} {monthYear(p.since)}</span></dd>

@@ -8,12 +8,13 @@ import { FROM, like, Missing, pickScope, ROW, Says, scopesOf, type Ctx } from '.
 import { feedback, upwardFor } from './feedback.ts';
 import { goals } from './goals.ts';
 import { notes, notesOn } from './notes.ts';
+import { approveNeed, promote, sponsorNeed } from './promote.ts';
 import { SORTS, type Home, type LensLink, type Me, type Need, type Persona, type Process, type Profile, type Roster, type RosterRow, type SeasonAdmin, type SeasonView, type Shell } from './contract.ts';
 
 const processes = (JSON.parse(readFileSync(new URL('../../../config/seasons.json', import.meta.url), 'utf8')) as { processes: { number: string; name: string; season: string; phase: string; lens: string }[] }).processes;
 
 /** Lenses that open. The rest show where they will be. */
-const BUILT = new Set(['Goals', 'Feedback', 'Calibrate']);
+const BUILT = new Set(['Goals', 'Feedback', 'Calibrate', 'Promote']);
 
 export interface Options {
   pool: pg.Pool;
@@ -63,6 +64,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
   };
   calibrate(app, ctx);
   notes(app, ctx);
+  promote(app, ctx);
   goals(app, ctx);
   feedback(app, ctx);
 
@@ -124,8 +126,9 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     }
     const [ask] = await sql<{ n: number; id: number; about: number; name: string; by: string; self: boolean }>("select count(*) over ()::int as n, r.id, r.about_id as about, b.name, a.name as by, r.asked_by = r.about_id as self from feedback_request r join person a on a.id = r.asked_by join person b on b.id = r.about_id where r.to_id = $1 and r.status = 'asked' order by r.on_date, r.id limit 1", [me]);
     if (ask) needs.push({ title: ask.n === 1 ? 'A request for feedback' : `${ask.n} requests for feedback`, detail: `${ask.by} asked for your view of ${ask.self ? 'their work' : ask.name}${ask.n > 1 ? `, and ${ask.n - 1} more` : ''}.`, due: null, action: ask.n === 1 ? 'Give feedback' : 'See requests', path: ask.n === 1 ? `/feedback/give?about=${ask.about}&ask=${ask.id}` : '/feedback' });
-    const [asked] = await sql<{ n: number; name: string }>("select count(*)::int as n, min(p.name) as name from sponsorship s join promotion_case c on c.id = s.case_id join person p on p.id = c.person_id where s.sponsor_id = $1 and s.answer = 'asked'", [me]);
-    if (asked?.n) needs.push({ title: asked.n === 1 ? 'A sponsor request' : `${asked.n} sponsor requests`, detail: asked.n === 1 ? `You were asked to sponsor ${asked.name}.` : `You were asked to sponsor ${asked.name} and ${asked.n - 1} more.`, due: null, action: 'Coming with Promote', path: '' });
+    const sponsor = await sponsorNeed(sql, me);
+    if (sponsor) needs.push(sponsor);
+    needs.push(...(await approveNeed(sql, year, who.roles.includes('committee'))));
     if (who.roles.includes('hr')) {
       for (const s of await seasonRows(sql)) {
         const { config, state } = live(s);
@@ -168,7 +171,7 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     // The E360 is for people who lead or cover someone. Everyone has their own Career view instead.
     if (!at.relations.some((r) => r === 'leads' || r === 'hr')) throw new Missing();
     const may = (action: string, facts = {}) => policy.answer({ actor: me, action, subject: id, purpose: 'e360', layer: 'data', facts }, at).effect === 'allow';
-    const out: Profile = { person };
+    const out: Profile = { person, leads: at.relations.includes('leads') };
     if (may('history.read')) {
       const jobs = await sql<{ on: string; event: string; level: string; unit: string; city: string; manager: string | null }>('select lower(a.during)::text as on, a.event, a.level, u.name as unit, a.city, m.name as manager from assignment a join org_unit u on u.id = a.unit_id left join person m on m.id = a.manager_id where a.person_id = $1 order by lower(a.during) desc', [id]);
       out.timeline = jobs.map((j) => ({ on: j.on, what: { hire: 'Joined the firm', promotion: `Promoted to ${j.level}`, transfer: `Moved to ${j.unit}`, 'new manager': `Started reporting to ${j.manager}`, move: `Moved to ${j.city}` }[j.event]!, detail: j.event === 'hire' ? `${j.level}, ${j.city}` : j.unit }));
