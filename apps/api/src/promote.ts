@@ -45,7 +45,7 @@ export async function approveNeed(sql: Sql, year: Process[], committee: boolean)
   if (r.status !== 'open') return out;
   const [n] = await sql<{ n: number }>('select count(*)::int as n from app.waits_at($1) w where w.ready and app.leads_unit(w.unit_id)', [r.year + 1]);
   if (n!.n) out.push({ title: 'Promotions', detail: `${n!.n === 1 ? 'One person is' : `${n!.n} people are`} waiting for your decision.`, due: r.due, action: 'Decide', path: '/promote/approve' });
-  if (committee) { const rows = await sql<{ waiting: number }>('select waiting from app.director_numbers($1)', [r.year + 1]); const signed = await sql('select 1 from committee_signoff where radar_year = $1', [r.year + 1]); if (!signed.length && rows.every((x) => !x.waiting)) out.push({ title: 'Managing Director numbers', detail: 'Every business has finished. The committee can sign.', due: r.due, action: 'See the numbers', path: '/promote/directors' }); }
+  if (committee && (await sql<{ ok: boolean }>('select app.directors_ready($1) as ok', [r.year + 1]))[0]!.ok) out.push({ title: 'Managing Director numbers', detail: 'Every business has finished. The committee can sign.', due: r.due, action: 'See the numbers', path: '/promote/directors' });
   return out;
 }
 
@@ -54,9 +54,8 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
   const openYears = async (sql: Sql) => (await sql<{ y: number }>('select y::int from generate_series(app.this_year() + 1, app.this_year() + 3) y where app.radar_open(y::int) order by y', [])).map((r) => r.y);
   const PEOPLE = (scope: Scope) => `select v.person_id ${FROM(scope)}`;
   /** How many people move to each level in one January: from history if it has happened, from the radar if not. */
-  const moves = async (sql: Sql, people: string, y: number, args: unknown[] = []) => spread(await sql(y <= year()
-    ? `select a.level, count(*)::int as n from assignment a where a.event = 'promotion' and lower(a.during) >= make_date(${y}, 1, 1) and lower(a.during) < make_date(${y + 1}, 1, 1) and a.person_id in (${people}) group by 1`
-    : `select c.next_level as level, count(*)::int as n from promotion_case c where c.radar_year = ${y} and c.outcome in ('on the radar', 'promoted') and c.person_id in (${people}) group by 1`, args));
+  const moves = async (sql: Sql, scope: Scope, y: number, from: 'history' | 'radar', unit: number | null = null) => spread(await sql(from === 'history' ? 'select * from app.moves($1, $2, $3, $4)'
+    : `select c.next_level as level, count(*)::int as n from promotion_case c join coverage v on v.person_id = c.person_id and v.viewer_id = app.actor() and case when $3 then v.hr when $2 then v.direct else v.leads end where c.radar_year = $1 and c.outcome in ('on the radar', 'promoted') and ($4::int is null or exists (select 1 from directory d join unit_closure k on k.unit_id = d.unit_id and k.ancestor_id = $4 where d.person_id = c.person_id)) group by 1`, [y, scope === 'directs', scope === 'coverage', unit]));
   const levelsOf = async (sql: Sql, people: string, args: unknown[] = []) => spread(await sql(`select d.level, count(*)::int as n from directory d where d.person_id in (${people}) group by 1`, args));
   const seen = (me: number, person: number, action: string, layer: 'data' | 'feature' | 'ai' = 'data') => ({ actor: me, action, subject: person, purpose: 'promote' as const, layer });
   const caseOf = async (sql: Sql, id: number) => { const [c] = await sql<{ person: number; year: number; outcome: string; by: number; name: string; to: Level }>('select c.person_id as person, c.radar_year as year, c.outcome, c.nominated_by as by, p.name, c.next_level as to from promotion_case c join person p on p.id = c.person_id where c.id = $1', [id]); if (!c) throw new Missing(); return c; };
@@ -65,12 +64,12 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
   app.get<{ Querystring: Record<string, string> }>('/api/promote', (req) => run(req, 'promote', async (sql, me): Promise<PromotePage> => {
     const who = await whoAmI(sql, me), scope = pickScope(who, req.query.scope), scopes = scopesOf(who);
     if (!policy.forGroup({ actor: me, action: 'case.read', relation: scope === 'coverage' ? 'hr' : 'leads', purpose: 'promote', layer: 'data' })) throw new Missing();
-    const r = await review(sql, me), open = await openYears(sql), next = year() + 1;
+    const r = await review(sql, me), open = await openYears(sql), next = r.status === 'open' ? r.year + 1 : year() + 1; // a review can run past New Year
     const y = Number(req.query.year) >= next && Number(req.query.year) <= next + 2 ? Number(req.query.year) : next;
     const people = PEOPLE(scope), levels = await levelsOf(sql, people);
     let earlier = LEVELS.map(() => 0);
-    for (let k = next; k < y; k++) { const m = await moves(sql, people, k); earlier = earlier.map((n, i) => n + m[i]!); }
-    const bars = []; for (const k of [y - 2, y - 1, y]) bars.push({ year: k, levels: await moves(sql, people, k) });
+    for (let k = next; k < y; k++) { const m = await moves(sql, scope, k, 'radar'); earlier = earlier.map((n, i) => n + m[i]!); }
+    const bars = []; for (const k of [y - 2, y - 1, y]) bars.push({ year: k, levels: await moves(sql, scope, k, k < next ? 'history' : 'radar') });
     const size = 50, page = Math.max(1, Number(req.query.page) || 1);
     const from = `from directory d ${JOINS} where c.radar_year = $1 and d.person_id in (${people}) and c.outcome in ('on the radar', 'promoted', 'not promoted', 'not eligible', 'declined')`;
     const rows = await sql<Raw>(`with waits as materialized (select * from app.waits_at($1)) select ${COLUMNS} ${from} order by (c.outcome = 'on the radar') desc, d.rank desc, d.name limit ${size} offset ${(page - 1) * size}`, [y]);
@@ -78,7 +77,7 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
     const hr = scope === 'coverage' && policy.forGroup({ actor: me, action: 'eligibility_reason.read', relation: 'hr', purpose: 'promote', layer: 'data' });
     const reasons = hr ? new Map((await sql<{ id: number; reason: string }>('select case_id as id, reason from eligibility_reason where case_id = any ($1)', [rows.map((x) => x.case)])).map((x) => [x.id, x.reason])) : null;
     const considered = open.includes(y) && scope !== 'coverage' ? await sql<PromotePage['considered'][number]>(`select d.person_id as id, d.name, d.no, d.directs, d.total, d.level, ($2::text[])[d.rank] as to, d.unit, x.radar_year as year, x.outcome, (select count(*)::int from sponsorship s where s.case_id = x.id) as sponsors
-      from directory d join lateral (select * from promotion_case c where c.person_id = d.person_id and c.radar_year < $1 order by c.radar_year desc limit 1) x on x.outcome in ('taken off', 'declined', 'not eligible', 'not promoted')
+      from (select distinct on (c.person_id) c.* from promotion_case c where c.radar_year < $1 order by c.person_id, c.radar_year desc) x join directory d on d.person_id = x.person_id and x.outcome in ('taken off', 'declined', 'not eligible', 'not promoted')
       where d.person_id in (${people}) and d.level <> 'Managing Director' and not exists (select 1 from promotion_case c where c.person_id = d.person_id and c.radar_year > app.this_year() and c.outcome = 'on the radar') order by d.rank desc, d.name limit 50`, [y, LEVELS.slice(1)]) : [];
     const asks = await sql<PromotePage['asks'][number]>("select c.id as case, p.name, c.next_level as to, c.radar_year as year, b.name as by from sponsorship s join promotion_case c on c.id = s.case_id and c.outcome = 'on the radar' join person p on p.id = c.person_id join person b on b.id = c.nominated_by where s.sponsor_id = $1 and s.answer = 'asked' order by c.id", [me]);
     const [a] = await sql<{ unit: string; ready: number }>('select u.name as unit, count(w.case_id) filter (where w.ready and w.unit_id = u.id)::int as ready from unit_leader l join org_unit u on u.id = l.unit_id left join app.waits_at($1) w on true where l.person_id = app.actor() and upper_inf(l.during) and u.kind <> \'firm\' group by u.id order by 2 desc limit 1', [next]);
@@ -223,14 +222,14 @@ export function promote(app: FastifyInstance, { run, policy, whoAmI, setting, pr
     const [late] = await sql<{ managers: number; hr: number }>(`select count(*) filter (where f.status is distinct from 'complete')::int as managers, count(*) filter (where f.status = 'complete' and e.eligible is null)::int as hr from promotion_case c left join promotion_form f on f.case_id = c.id left join eligibility e on e.case_id = c.id where c.radar_year = $2 and c.outcome = 'on the radar' and c.person_id in (${people})`, [u.id, y]);
     const signed = await sql<{ decision: Decision; n: number; on: string }>('select x.decision, count(*)::int as n, max(x.signed_on)::text as on from case_decision x join promotion_case c on c.id = x.case_id where x.unit_id = $1 and c.radar_year = $2 and x.signed_on is not null group by 1', [u.id, y]);
     const above = await sql<{ id: number; name: string; leader: string; left: number }>(`select u.id, u.name, ${LEADERS('u.id')} as leader, (select count(*)::int from app.waits_at($2) w join unit_closure b on b.unit_id = w.unit_id and b.ancestor_id = u.id where w.ready) as left from unit_closure k join org_unit u on u.id = k.ancestor_id and u.kind <> 'firm' where k.unit_id = $1 and u.id <> $1 and exists (select 1 from unit_leader l where l.unit_id = u.id) order by (select count(*) from unit_closure c where c.unit_id = u.id) desc`, [u.id, y]);
-    const levels = await levelsOf(sql, people, [u.id]), all = await moves(sql, people, y, [u.id]);
+    const levels = await levelsOf(sql, people, [u.id]), all = await moves(sql, 'organization', y, 'radar', u.id);
     const coming = rows.map((x) => x.to).concat((await sql<{ to: Level }>('select c.next_level as to from promotion_case c join case_decision x on x.case_id = c.id and x.unit_id = $1 where c.radar_year = $2 and c.outcome = \'on the radar\' and x.decision = \'approve\' and x.signed_on is not null', [u.id, y])).map((x) => x.to));
     const [committee] = await sql<{ on: string | null }>('select max(on_date)::text as on from committee_signoff where radar_year = $1', [y]);
     const n = (d: Decision) => signed.find((x) => x.decision === d)?.n ?? 0, directors = all[4]!;
     const mineDone = rows.length === 0 && signed.length > 0;
     return {
       unit: { id: u.id, name: u.name }, mine: mine.map(({ id, name }) => ({ id, name })), year: y, due: r.due, needed: await setting<number>(sql, 'confirmedSponsorsNeeded'), people: levels.reduce((a, b) => a + b, 0), shape: shape(levels, LEVELS.map(() => 0), LEVELS.map((l) => coming.filter((t) => t === l).length)),
-      rows: rows.map(finish(true, (await whoAmI(sql, me)).name)), lastYear: (await moves(sql, people, y - 1, [u.id])).reduce((a, b) => a + b, 0), below, withManagers: late!.managers, withHr: late!.hr,
+      rows: rows.map(finish(true, (await whoAmI(sql, me)).name)), lastYear: (await moves(sql, 'organization', y - 1, 'history', u.id)).reduce((a, b) => a + b, 0), below, withManagers: late!.managers, withHr: late!.hr,
       chain: [{ key: 'hr1', name: 'HR', detail: late!.hr ? `Still checking ${late!.hr}` : 'Checked everyone', state: late!.hr ? 'open' : 'done' }, { key: 'me', name: 'You', detail: u.name, state: mineDone ? 'done' : 'open' }, ...above.map((x, i) => ({ key: String(x.id), name: x.leader, detail: x.name, state: mineDone && !x.left ? ('done' as const) : mineDone && i === 0 ? ('open' as const) : ('waiting' as const) })),
         ...(directors ? [{ key: 'oc', name: 'Operating committee', detail: `${directors} Managing Director ${directors === 1 ? 'move' : 'moves'}`, state: committee!.on ? ('done' as const) : ('waiting' as const) }] : []), { key: 'hr2', name: 'HR', detail: 'Signs off. Managers then tell people', state: r.status === 'done' ? 'done' : 'waiting' }],
       done: signed.length ? { approve: n('approve'), 'send back': n('send back'), decline: n('decline'), on: signed.map((x) => x.on).sort().at(-1)! } : null,

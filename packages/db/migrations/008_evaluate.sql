@@ -17,6 +17,11 @@ begin
   if found then insert into notice (person_id, about_id, says) values (someone, null, 'Your ' || wanted_year || ' readout is ready'); end if;
   return null;
 end $$;
-revoke execute on function app.directs, app.year_open, app.we_talked from public;
-grant execute on function app.directs, app.year_open, app.we_talked to talent_app;
+-- How far along reviews are, for whoever leads or covers these people. Counts only.
+create function app.review_counts(wanted_year int, only_direct boolean, as_hr boolean) returns table ("all" int, submitted int, self int, talked int, locked boolean) language sql stable security definer set search_path = public, pg_temp as $$
+  with mine as materialized (select v.person_id from coverage v join directory d using (person_id) where v.viewer_id = app.actor() and case when as_hr then v.hr when only_direct then v.direct else v.leads end and d.manager_id is not null)
+  select (select count(*)::int from mine), (select count(*)::int from review r join mine using (person_id) where r.year = wanted_year and r.kind = 'manager' and r.submitted_on is not null), (select count(*)::int from review r join mine using (person_id) where r.year = wanted_year and r.kind = 'self' and r.submitted_on is not null),
+    (select count(*)::int from rating t join mine using (person_id) where t.year = wanted_year and t.round = 'final' and t.released_on is not null), exists (select 1 from rating t join mine using (person_id) where t.year = wanted_year and t.round = 'final' and t.state = 'locked') $$;
+revoke execute on function app.directs, app.year_open, app.we_talked, app.review_counts from public;
+grant execute on function app.directs, app.year_open, app.we_talked, app.review_counts to talent_app;
 grant insert (person_id, year, kind, author_id, what_text, how_text, what_draft, how_draft, submitted_on), update (what_text, how_text, what_draft, how_draft, submitted_on) on review to talent_app;

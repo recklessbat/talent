@@ -56,7 +56,7 @@ export function SeasonScreen() {
       {data.sentBack.length > 0 && <Foot>{data.sentBack.map((b) => <p key={b.at}>Sent back to {b.to} by {b.by}, {longDate(b.at)}</p>)}</Foot>}
       {data.canClose && <button type="button" className="btn solid" style={{ alignSelf: 'flex-start' }} onClick={() => setAsk({ act: 'close' })}>Close the season</button>}
       <Popup open={ask !== null} onClose={() => { setAsk(null); setTrouble(undefined); }} title={ask?.act === 'sign' ? 'Sign this gate' : ask?.act === 'send back' ? `Send back to ${ask.phase.name}` : `Close ${data.name} ${data.year}`}>
-        <p>{ask?.act === 'sign' ? `${ask.phase.gate!.says}. The next phase opens on its date.` : ask?.act === 'send back' ? `${ask.phase.name} opens again${after.length ? `, and ${after.map((p) => p.name).join(' and ')} ${after.length > 1 ? 'wait' : 'waits'} until it is signed again` : ''}.` : 'This cannot be undone.'}</p>
+        <p>{ask?.act === 'sign' ? `${ask.phase.gate!.says}. The next phase opens on its date.` : ask?.act === 'send back' ? `${ask.phase.name} opens again${after.length ? `, and ${after.map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${after.length > 1 ? 'wait' : 'waits'} until it is signed again` : ''}.` : 'This cannot be undone.'}</p>
         {trouble && <p role="alert" style={{ color: 'var(--warn)' }}>{trouble}</p>}
         <div className="row" style={{ gap: 16 }}><button type="button" className="btn solid" onClick={go}>{ask?.act === 'sign' ? 'Sign' : ask?.act === 'send back' ? 'Send back' : 'Close the season'}</button><button type="button" className="link" onClick={() => setAsk(null)}>Not now</button></div>
       </Popup>

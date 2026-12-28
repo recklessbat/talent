@@ -16,3 +16,13 @@ Building the foundation raised these. Each one has a working answer in the code,
 | Who may sign a gate for one country? | Any HR partner. Coverage is not checked yet. | `gate.sign` in `config/policy.json` |
 | Can people see their own pay here? | No. Pay appears on the E360 only, which is for leaders and HR. | `pay-e360` in `config/policy.json` |
 | Which countries hide leave and network suggestions? | Germany and France, as an example. Counsel decides. | `config/policy.json` |
+| Who signs off ratings, and in what order? | The leader of each unit, from the bottom up. A leader can sign once every unit below has. HR closes ratings after the last one. | `app.sign_ratings()` |
+| Who can change a rating once a unit is signed off? | Only someone who leads a unit above it. A leader above can also send one unit back, and only that unit opens again. | `app.rating_free()`, `app.reopen_ratings()` |
+| When does a rating look out of step with the evidence? | Four or more goals all met without a Standout, or a Standout with two or more behind. Three or more named strengths and nothing to develop, or the reverse. It counts goals and feedback shared with everyone, suggests no rating, and is off in Germany. | `looks()` in `apps/api/src/calibrate.ts` |
+| Who approves a promotion? | The leader of every unit from the person's own up to their business. The operating committee then signs Managing Director numbers, as counts without names, and HR signs last. | `app.case_path()` |
+| What happens to someone who was sent back and never returned, or has too few sponsors? | They are not promoted when HR signs, and appear under Considered before for the next year. | `app.settle_promotions()` |
+| Can the manager who nominates someone also sponsor them? | Yes. Only people who are more junior, or who work for the nominee, are refused. | `app.sponsor_problem()` |
+| Is someone told when their manager asks others for feedback about them? | No. They see any feedback that is shared with them, and not the request. | `feedback_request` rules in `005_feedback.sql` |
+| Who can read a review that is not finished? | Only the manager writing it. If the manager changes part way through, the new one cannot open the old draft. | `review-author` in `config/policy.json` |
+| Can a private note appear in a draft? | No. Drafts use goals, focus areas and feedback shared with everyone, and never name who gave feedback. Notes stay beside the box. | `apps/api/src/drafts.ts` |
+| Can a manager change a review after submitting it? | Yes, until HR locks the year. It has to be submitted again. | `app.year_open()` |

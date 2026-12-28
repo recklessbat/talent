@@ -2,7 +2,7 @@
 
 A talent application for a very large firm: goals, feedback, ratings, promotions and reviews in one place, where every decision can be traced to the evidence behind it.
 
-This is early. The foundation is here, and the first lenses come next. Everyone in it is made up.
+Goals, Feedback, Calibrate, Promote and Evaluate all work, on a made-up firm that lives on 14 December 2026, when ratings, promotions and reviews are open together. Everyone in it is made up.
 
 - **See the design:** [the clickable prototype](https://recklessbat.github.io/talent/)
 - **Read what it does:** [docs/spec.md](docs/spec.md)
@@ -16,7 +16,7 @@ npm install
 npm start
 ```
 
-The first start builds a made-up firm of 5,000 people, then opens at http://localhost:5173. Use the menu at the top right to see it as someone else.
+The first start builds a made-up firm of 5,000 people, then opens at http://localhost:5173. Use the menu at the top right to see it as someone else. When a new version changes the tables, the settings or the people, the next start builds the firm again, so anything you typed is lost.
 
 | Command | What it does |
 | --- | --- |
@@ -26,6 +26,23 @@ The first start builds a made-up firm of 5,000 people, then opens at http://loca
 | `npm run test:e2e` | Clicks through it in a browser |
 
 Set `DATABASE_URL` to use your own PostgreSQL 16 or later.
+
+## A tour
+
+| Who | Try this |
+| --- | --- |
+| David Okafor, leads 240 people | Home, then work down the list: answer a request, sign off ratings, approve 18 promotions, write a review |
+| Priya Raman, his manager | Calibrate and Promote. Each waits for David first |
+| Eleanor Whitfield, chief executive | Promote, then Managing Director numbers for every business |
+| Grace Lin, HR partner | Eligibility in Promote, everyone's notes, and the gates in Seasons |
+| Amanda Reyes, employee | Her self-evaluation, and her readout for 2025 |
+
+## What is not real yet
+
+- **Drafts are samples.** Set sentences around real records, always labeled. No AI model is connected. `apps/api/src/drafts.ts` is where one goes.
+- **Sign-in is a menu.** The server refuses to start in production until the firm's own sign-in is connected.
+- **Nothing comes in or goes out.** People, jobs and pay come from the made-up firm. Approved promotions stop here.
+- **The upward survey** shows its results. The form people fill in comes with the season that opens in September.
 
 ## What is in here
 

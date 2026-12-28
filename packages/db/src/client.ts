@@ -8,7 +8,8 @@ pg.types.setTypeParser(20, Number);
 export type Sql = <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, values?: unknown[]) => Promise<T[]>;
 export interface Who { actor: number; purpose?: Purpose; shown?: unknown; /** The day it is. Left out in production, where the database's own clock is right. */ today?: string }
 
-export const createPool = (connectionString: string, max = 10) => new pg.Pool({ connectionString, max });
+/** Room to sort and join in memory, and no just-in-time compiling, which costs more than it saves on pages that must feel instant. */
+export const createPool = (connectionString: string, max = 10) => new pg.Pool({ connectionString, max, options: '-c jit=off -c work_mem=64MB' });
 
 /**
  * The only way the application reads or writes. Everything inside runs in one transaction as one person,

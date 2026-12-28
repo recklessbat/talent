@@ -44,7 +44,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .menu .drop { position: absolute; right: 0; top: 48px; z-index: 30; width: min(370px, calc(100vw - 32px)); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); padding: 10px 0; list-style: none; }
 .menu .drop li > * { display: flex; justify-content: space-between; gap: 16px; width: 100%; padding: 9px 20px; background: none; border: 0; text-align: left; }
 .menu .drop button { cursor: pointer; }
-.menu .drop button:hover { background: var(--wash); }
+.menu .drop a { text-decoration: none; }
+.menu .drop :is(button, a):hover { background: var(--wash); }
 @media (max-width: 760px) { .top { position: relative; } .menu .drop { right: auto; left: 0; } }
 
 /* Buttons: solid commits something, outlined goes somewhere. */

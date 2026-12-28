@@ -38,13 +38,17 @@ export function evaluate(app: FastifyInstance, { run, policy, whoAmI, processes,
     const size = 25, page = Math.max(1, Number(req.query.page) || 1), q = like(req.query.q), left = req.query.left === 'yes';
     let rows: EvaluateRow[] = [], total = 0, sum = { all: 0, submitted: 0, self: 0, talked: 0 }, changes: EvaluateHome['changes'] = [], locked = false;
     if (scope) {
-      const from = `${FROM(scope, "left join review r on r.person_id = d.person_id and r.year = $1 and r.kind = 'manager' left join review s on s.person_id = d.person_id and s.year = $1 and s.kind = 'self' left join rating t on t.person_id = d.person_id and t.year = $1 and t.round = 'final'")} and d.manager_id is not null`;
+      const JOIN = "left join review r on r.person_id = d.person_id and r.year = $1 and r.kind = 'manager' left join review s on s.person_id = d.person_id and s.year = $1 and s.kind = 'self' left join rating t on t.person_id = d.person_id and t.year = $1 and t.round = 'final'";
+      const from = `${FROM(scope, JOIN)} and d.manager_id is not null`;
       const match = `and ($2::text is null or d.name ilike '%' || $2 || '%') and (not $3::boolean or r.submitted_on is null)`;
       // Someone else's unfinished review shows as not started, because nobody else can see it.
-      rows = await sql(`select d.person_id as id, d.name, d.no, d.directs, d.total, d.job, d.unit, d.manager, s.submitted_on::text as self, case when r.submitted_on is not null then 'submitted' when r.id is not null then 'draft' else 'not started' end as review, t.released_on::text as talked, v.direct as mine ${from} ${match} order by d.name, d.person_id limit ${size} offset ${(page - 1) * size}`, [year, q, left]);
-      total = (await sql<{ n: number }>(`select count(*)::int as n ${from} ${match}`, [year, q, left]))[0]!.n;
-      const [n] = await sql<EvaluateHome['sum'] & { locked: boolean }>(`select count(*)::int as all, count(*) filter (where r.submitted_on is not null)::int as submitted, count(*) filter (where s.submitted_on is not null)::int as self, count(*) filter (where t.released_on is not null)::int as talked, coalesce(bool_or(t.state = 'locked'), false) as locked ${from}`, [year]);
+      const page_ = `order by d.name, d.person_id limit ${size} offset ${(page - 1) * size}`;
+      // Pick the page first, then look up reviews for those people only. The filter has to look at everyone.
+      const who_ = left ? `select d.*, v.direct ${from} ${match} ${page_}` : `select d.*, v.direct ${FROM(scope)} and d.manager_id is not null and ($2::text is null or d.name ilike '%' || $2 || '%') and $3::boolean is not null ${page_}`;
+      rows = await sql(`select d.person_id as id, d.name, d.no, d.directs, d.total, d.job, d.unit, d.manager, s.submitted_on::text as self, case when r.submitted_on is not null then 'submitted' when r.id is not null then 'draft' else 'not started' end as review, t.released_on::text as talked, d.direct as mine from (${who_}) d ${JOIN} order by d.name, d.person_id`, [year, q, left]);
+      const [n] = await sql<EvaluateHome['sum'] & { locked: boolean }>('select * from app.review_counts($1, $2, $3)', [year, scope === 'directs', scope === 'coverage']);
       ({ locked, ...sum } = n!);
+      total = q || left ? (await sql<{ n: number }>(`select count(*)::int as n ${from} ${match}`, [year, q, left]))[0]!.n : sum.all;
       if (scope !== 'directs') changes = await sql(`select p.id, p.name, b.name as by, c.on_date::text as on, c.what_was as "whatWas", c.what, c.how_was as "howWas", c.how from rating_change c join person p on p.id = c.person_id join person b on b.id = c.by_id where c.year = $1 and c.in_review and c.person_id in (select v.person_id ${FROM(scope)}) order by c.id desc limit 50`, [year]);
     }
     return {

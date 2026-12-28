@@ -94,9 +94,8 @@ export function feedback(app: FastifyInstance, { run, policy, today, year, whoAm
     const who = await whoAmI(sql, me);
     const scope = pickScope(who, req.query.scope);
     const size = 25, page = Math.max(1, Number(req.query.page) || 1);
-    const counts = `with got as (select f.subject_id, count(*) filter (where f.relationship = 'colleague')::int as colleague, count(*) filter (where f.relationship = 'partner')::int as partner, count(*) filter (where f.relationship = 'client team')::int as client, count(*)::int as n, max(f.given_on)::text as last
-        from feedback f where f.given_on >= make_date($2, 1, 1) and f.given_on < make_date($2 + 1, 1, 1) and f.subject_id in (select d.person_id ${FROM(scope)}) group by 1),
-      people as (select d.*, coalesce(got.colleague, 0) as colleague, coalesce(got.partner, 0) as partner, coalesce(got.client, 0) as client, coalesce(got.n, 0) as n, got.last from (select d.* ${FROM(scope)}) d left join got on got.subject_id = d.person_id where ($1::text is null or d.name ilike '%' || $1 || '%'))`;
+    const counts = `with got as materialized (select * from app.feedback_counts($2)),
+      people as (select d.*, coalesce(got.colleague, 0) as colleague, coalesce(got.partner, 0) as partner, coalesce(got.client, 0) as client, coalesce(got.n, 0) as n, got.last::text as last from (select d.* ${FROM(scope)}) d left join got on got.person_id = d.person_id where ($1::text is null or d.name ilike '%' || $1 || '%'))`;
     const args = [like(req.query.q), year()];
     const thin = req.query.thin === 'yes' ? 'where d.n < 2' : '';
     const rows = await sql<RosterRow & TeamFeedback['rows'][number]>(`${counts} select ${ROW}, d.colleague, d.partner, d.client, d.last from people d ${thin} order by d.name, d.person_id limit ${size} offset ${(page - 1) * size}`, args);

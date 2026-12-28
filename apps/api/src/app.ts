@@ -89,7 +89,9 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
         });
       const next = mine.find((x) => x.status === 'later' && x.opens >= today());
       const done = mine.filter((x) => x.status === 'done').at(-1);
-      return mine.find((x) => x.status === 'open') ?? (done && done.year === Number(today().slice(0, 4)) ? { ...done, ...(next ? { next: next.opens } : {}) } : next ?? done ?? mine.at(-1)!);
+      // Early in a new year, the one that just finished is still the one people mean: there are conversations to have about it.
+      const recent = done && (done.year === Number(today().slice(0, 4)) || Date.parse(today()) - Date.parse(done.due) < 60 * 864e5);
+      return mine.find((x) => x.status === 'open') ?? (done && recent ? { ...done, ...(next ? { next: next.opens } : {}) } : next ?? done ?? mine.at(-1)!);
     });
   };
 
@@ -102,7 +104,8 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
       const mine = year.filter((y) => y.lens === name);
       if (mine.some((y) => y.status === 'open')) return { name, path: BUILT.has(name) ? `/${name.toLowerCase()}` : null, state: 'open' };
       const next = mine.map((y) => (y.status === 'later' ? y.opens : y.next)).filter((x) => x !== undefined).sort()[0];
-      return { name, path: null, state: 'later', ...(next ? { opens: month(next) } : {}) };
+      // Evaluate keeps its link all year, because readouts and conversations live there.
+      return { name, path: name === 'Evaluate' ? '/evaluate' : null, state: 'later', ...(next ? { opens: month(next) } : {}) };
     };
     // A lens links only once it is built. Until then it shows where it will be.
     const lenses: LensLink[] = [{ name: 'Home', path: '/', state: 'always' }];
@@ -138,6 +141,9 @@ export async function buildApp({ pool, identify, today, personas = false }: Opti
     const count = needs.length;
     return { headline: count === 0 ? 'Nothing needs you today' : count === 1 ? 'One thing needs you' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][count] ?? count} things need you`, needs, notices };
   }));
+
+  /** Clears what changed, once it has been read. */
+  app.post('/api/home/read', (req) => run(req, 'browse', async (sql, me) => { await sql('update notice set read_at = now() where person_id = $1 and read_at is null', [me]); return {}; }));
 
   // ---------- The roster ----------
   const RATED = `, (select coalesce(json_agg(json_build_object('year', r.year, 'what', r.what, 'how', r.how) order by r.year desc), '[]') from (select * from rating r where r.person_id = d.person_id and r.round = 'final' and r.state = 'locked' order by r.year desc limit 2) r) as ratings`;

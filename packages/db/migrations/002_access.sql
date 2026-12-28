@@ -33,6 +33,8 @@ end $$;
 create function app.rebuild() returns void language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   delete from hierarchy; delete from unit_closure; delete from directory;
+  -- Fresh counts of each table as it fills. Without them the database guesses, and at full size the next step takes minutes instead of seconds.
+  analyze assignment; analyze person; analyze org_unit; analyze unit_leader;
   insert into hierarchy
     with recursive up as (
       select manager_id as leader_id, person_id, 1 as depth from assignment where upper_inf(during) and manager_id is not null
@@ -41,13 +43,16 @@ begin
     select leader_id, person_id, min(depth) from up group by 1, 2;
   insert into unit_closure
     with recursive t as (select id as ancestor_id, id as unit_id from org_unit union all select t.ancestor_id, u.id from t join org_unit u on u.parent_id = t.unit_id) select * from t;
+  analyze hierarchy; analyze unit_closure;
   insert into directory
     select p.id, p.employee_no, p.name, a.job, a.level, app.level_rank(a.level), a.unit_id, u.name, up.name, a.manager_id, m.name, a.city, a.country, p.hired_on, coalesce(s.since, p.hired_on), coalesce(s.event, 'hire'), coalesce(n.directs, 0), coalesce(n.total, 0)
     from person p join assignment a on a.person_id = p.id and upper_inf(a.during) join org_unit u on u.id = a.unit_id left join org_unit up on up.id = u.parent_id left join person m on m.id = a.manager_id
       left join (select distinct on (person_id) person_id, lower(during) as since, event from assignment where event in ('promotion', 'hire') order by person_id, lower(during) desc) s on s.person_id = p.id
       left join (select leader_id, count(*) filter (where depth = 1) as directs, count(*) as total from hierarchy group by 1) n on n.leader_id = p.id
     where p.left_on is null;
+  analyze directory;
   perform app.rebuild_coverage();
+  analyze coverage;
 end $$;
 
 -- Taking away a role or a coverage area works at once, not at the next rebuild.

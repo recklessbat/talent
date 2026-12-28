@@ -30,6 +30,12 @@ begin
 end $$;
 create trigger tell after insert on feedback for each row when (session_user = 'talent_app') execute function app.tell_feedback();
 
+-- How much feedback each person has this year, for whoever leads or covers them. It leaves out what was shared only with the person.
+create function app.feedback_counts(wanted_year int) returns table (person_id int, colleague int, partner int, client int, n int, last date) language sql stable security definer set search_path = public, pg_temp as $$
+  select f.subject_id, count(*) filter (where f.relationship = 'colleague')::int, count(*) filter (where f.relationship = 'partner')::int, count(*) filter (where f.relationship = 'client team')::int, count(*)::int, max(f.given_on)
+  from feedback f join coverage v on v.person_id = f.subject_id and v.viewer_id = app.actor() where f.visibility in ('manager', 'both') and f.given_on >= make_date(wanted_year, 1, 1) and f.given_on < make_date(wanted_year + 1, 1, 1) group by 1 $$;
+revoke execute on function app.feedback_counts from public;
+grant execute on function app.feedback_counts to talent_app;
 grant select on feedback_request to talent_app;
 grant insert (asked_by, about_id, to_id, prompt, goal_id, on_date), update (status) on feedback_request to talent_app;
 grant insert (giver_id, subject_id, relationship, given_on, text, visibility, requested_by, other_strength, other_development) on feedback to talent_app;

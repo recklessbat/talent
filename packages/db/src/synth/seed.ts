@@ -200,7 +200,7 @@ export async function seed(ownerUrl: string, { people: size = 5000, seed: seedNu
             const src = { f: 'firm', o: 'organization', m: 'manager', s: 'self' }[source]!;
             await goal(++gid, p.id, year, text, src === 'self' ? 'Leadership' : 'Technical', src, null, status);
             goals.push({ id: gid, status });
-            await checkIn(gid, who === p.name.split(' ')[0] ? p.id : boss!.id, dayIn(year, 9, 11), said);
+            await checkIn(gid, who === p.name.split(' ')[0] ? p.id : boss!.id, said.includes('September') ? `${year}-08-${String(dayIn(year, 9, 11).slice(8)).padStart(2, '0')}` : dayIn(year, 9, 11), said);
           }
         } else {
           const from_ = [...(inherited.get(`${year}/${p.business.name}`) ?? [])].sort(() => r.next() - 0.5).slice(0, r.int(1, 2));
